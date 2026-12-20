@@ -20,6 +20,7 @@ export interface SqlDriver {
   readonly execScript: (script: string) => Effect.Effect<void, DbError>;
 }
 
+// Internal Effect service tag identifier; keep stable across rebrands.
 export class SqlDriverTag extends Context.Tag("mauc-starter/SqlDriver")<
   SqlDriverTag,
   SqlDriver

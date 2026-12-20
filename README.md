@@ -23,9 +23,10 @@ Production-ready Astro 5 + React 19 + Effect-TS + Cloudflare Workers/D1 edge sta
 pnpm install
 ```
 
-2. Customize branding and domains:
-   - Edit `src/config/site.ts` (name, default URL, author, contact email, cookie prefix).
-   - Update `site` in `astro.config.mjs`, `name` / `SITE_URL` / `d1_databases` in `wrangler.jsonc`, and `Sitemap` in `public/robots.txt`.
+2. Customize branding and Cloudflare configuration:
+   - Edit `src/config/site.ts` (single source of truth for `id`, `name`, `defaultSiteUrl`, `authorName`, `contactEmail`, and `cookiePrefix`, automatically consumed by `astro.config.mjs`, `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, i18n titles, cookies, and `scripts/generate-og.mjs`).
+   - Update `name` in `package.json`.
+   - Update `name` and `d1_databases` (`database_name`, `database_id`) in `wrangler.jsonc` and add your custom domain `routes` (setting `SITE_URL` in `vars` is optional and only needed to override `SITE_CONFIG.defaultSiteUrl` per environment).
    - Regenerate per-locale OpenGraph PNGs:
 
 ```bash

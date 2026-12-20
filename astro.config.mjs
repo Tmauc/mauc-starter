@@ -2,9 +2,11 @@ import { defineConfig } from "astro/config";
 import react from "@astrojs/react";
 import cloudflare from "@astrojs/cloudflare";
 import tailwindcss from "@tailwindcss/vite";
+import { SITE_CONFIG } from "./src/config/site.ts";
+import { LOCALES } from "./src/i18n/types.ts";
 
 export default defineConfig({
-  site: "https://example.com",
+  site: SITE_CONFIG.defaultSiteUrl,
   output: "server",
   adapter: cloudflare({
     platformProxy: {
@@ -19,7 +21,7 @@ export default defineConfig({
   },
   i18n: {
     defaultLocale: "en",
-    locales: ["en", "fr"],
+    locales: [...LOCALES],
     routing: {
       prefixDefaultLocale: false,
     },

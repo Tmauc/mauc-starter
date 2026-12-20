@@ -1,9 +1,9 @@
 {
-  "meta.title": "mauc-starter · Astro 5 + Effect-TS Edge Template",
+  "meta.title": "{siteName} · Astro 5 + Effect-TS Edge Template",
   "meta.description": "Hardened Astro 5 SSR starter with React 19, Tailwind v4, Effect-TS, Cloudflare D1, cookieless analytics, i18n, WCAG 2.2 AA and zero-mock tests.",
-  "meta.legalTitle": "Legal Notice · mauc-starter",
+  "meta.legalTitle": "Legal Notice · {siteName}",
   "meta.legalDescription": "Legal notice, publisher details, hosting provider, and intellectual property information.",
-  "meta.privacyTitle": "Privacy Policy · mauc-starter",
+  "meta.privacyTitle": "Privacy Policy · {siteName}",
   "meta.privacyDescription": "Privacy policy, functional cookies, cookieless first-party analytics, and GDPR rights.",
   "a11y.skipToContent": "Skip to main content",
   "nav.home": "Home",

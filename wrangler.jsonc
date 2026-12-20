@@ -15,7 +15,6 @@
     "binding": "AI",
   },
   "vars": {
-    "SITE_URL": "https://example.com",
     "WORKERS_AI_MODEL": "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     "ADMIN_SESSION_VERSION": "1",
     "DAILY_AI_TRANSLATION_CAP": "200",

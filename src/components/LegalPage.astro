@@ -11,7 +11,9 @@ interface Props {
 }
 
 const { data, kind } = Astro.props;
-const title = t(data.messages, kind === "legal" ? "meta.legalTitle" : "meta.privacyTitle");
+const title = t(data.messages, kind === "legal" ? "meta.legalTitle" : "meta.privacyTitle", {
+  siteName: SITE_CONFIG.name,
+});
 const description = t(
   data.messages,
   kind === "legal" ? "meta.legalDescription" : "meta.privacyDescription",

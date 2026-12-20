@@ -2,7 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
-import { detectPreferredLocale, parseAcceptLanguage } from "../../src/i18n/detect";
+import { SITE_CONFIG } from "../../src/config/site";
+import {
+  detectPreferredLocale,
+  LOCALE_COOKIE_NAME,
+  parseAcceptLanguage,
+} from "../../src/i18n/detect";
 import { buildAlternateLinks, isKnownPublicPath, localizedPath } from "../../src/i18n/registry";
 import { hashSourceText, mergeMessageOverrides, t } from "../../src/i18n/translator";
 import { translateEntriesBatch } from "../../src/lib/ai/translator";
@@ -108,11 +113,18 @@ describe("Security primitives", () => {
     expect(day1).not.toBe(day2);
   });
 
-  it("validates SITE_URL origin and fails closed on invalid daily AI caps", () => {
+  it("validates SITE_URL origin with safe fallback order and fails closed on invalid daily AI caps", () => {
     expect(normalizeSiteOrigin("https://site.example/some/path?x=1")).toBe("https://site.example");
-    expect(normalizeSiteOrigin("javascript:alert(1)", "https://fallback.example")).toBe(
-      "https://example.com",
+    expect(normalizeSiteOrigin(undefined, "https://fallback.example/page")).toBe(
+      "https://fallback.example",
     );
+    expect(normalizeSiteOrigin("javascript:alert(1)", "https://fallback.example")).toBe(
+      "https://fallback.example",
+    );
+    expect(normalizeSiteOrigin("javascript:alert(1)", "ftp://invalid.example")).toBe(
+      SITE_CONFIG.defaultSiteUrl,
+    );
+    expect(normalizeSiteOrigin("javascript:alert(1)")).toBe(SITE_CONFIG.defaultSiteUrl);
     expect(parseDailyCap(undefined)).toBe(200);
     expect(parseDailyCap("50")).toBe(50);
     expect(parseDailyCap("not-a-number")).toBe(0);
@@ -125,14 +137,14 @@ describe("i18n & Workers AI translator contract", () => {
     expect(parseAcceptLanguage("de-DE,fr-FR;q=0.9,en;q=0.5")).toBe("fr");
     expect(
       detectPreferredLocale({
-        cookieHeader: "mauc_starter_locale=fr",
+        cookieHeader: `${LOCALE_COOKIE_NAME}=fr`,
         acceptLanguage: "en-US",
         userAgent: "Mozilla/5.0",
       }),
     ).toBe("fr");
     expect(
       detectPreferredLocale({
-        cookieHeader: "mauc_starter_locale=fr",
+        cookieHeader: `${LOCALE_COOKIE_NAME}=fr`,
         acceptLanguage: "fr-FR",
         userAgent: "Googlebot/2.1",
       }),

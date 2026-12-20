@@ -27,17 +27,26 @@ function readWorkersAiBinding(source: Record<string, unknown>): WorkersAiBinding
     : undefined;
 }
 
-export function normalizeSiteOrigin(raw: string | undefined, fallbackOrigin?: string): string {
-  const candidate = raw ?? fallbackOrigin ?? SITE_CONFIG.defaultSiteUrl;
+function parseSafeOrigin(candidate: string | undefined): string | null {
+  if (!candidate) return null;
   try {
     const parsed = new URL(candidate);
     if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username) {
       return parsed.origin;
     }
   } catch {
-    // Fall through to safe default
+    return null;
   }
-  return SITE_CONFIG.defaultSiteUrl;
+  return null;
+}
+
+export function normalizeSiteOrigin(raw: string | undefined, fallbackOrigin?: string): string {
+  return (
+    parseSafeOrigin(raw) ??
+    parseSafeOrigin(fallbackOrigin) ??
+    parseSafeOrigin(SITE_CONFIG.defaultSiteUrl) ??
+    SITE_CONFIG.defaultSiteUrl
+  );
 }
 
 export function parseDailyCap(raw: string | undefined): number {

@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { SITE_CONFIG } from "../../src/config/site";
 
 const PUBLIC_ROUTES = ["/", "/fr/", "/legal", "/fr/legal", "/privacy", "/fr/privacy"];
 
-test.describe("mauc-starter E2E, i18n, security & WCAG 2.2 AA", () => {
+test.describe(`${SITE_CONFIG.name} E2E, i18n, security & WCAG 2.2 AA`, () => {
   for (const route of PUBLIC_ROUTES) {
     test(`renders ${route} with 0 WCAG 2.2 AA violations and no horizontal overflow`, async ({
       page,

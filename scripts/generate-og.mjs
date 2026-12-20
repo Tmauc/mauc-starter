@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
+import { SITE_CONFIG } from "../src/config/site.ts";
 
 const OUT_DIR = path.resolve("public/og");
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -9,13 +10,13 @@ const CARDS = [
   {
     locale: "en",
     eyebrow: "ASTRO 5 · EFFECT-TS · CLOUDFLARE EDGE",
-    title: "mauc-starter",
+    title: SITE_CONFIG.name,
     subtitle: "Hardened SSR starter with D1, i18n, WCAG 2.2 AA and zero-mock tests",
   },
   {
     locale: "fr",
     eyebrow: "ASTRO 5 · EFFECT-TS · CLOUDFLARE EDGE",
-    title: "mauc-starter",
+    title: SITE_CONFIG.name,
     subtitle: "Starter SSR durci avec D1, i18n, WCAG 2.2 AA et tests zero-mock",
   },
 ];
