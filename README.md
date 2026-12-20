@@ -26,7 +26,7 @@ pnpm install
 2. Customize branding and Cloudflare configuration:
    - Edit `src/config/site.ts` (single source of truth for `id`, `name`, `defaultSiteUrl`, `authorName`, `contactEmail`, and `cookiePrefix`, automatically consumed by `astro.config.mjs`, `src/pages/robots.txt.ts`, `src/pages/sitemap.xml.ts`, i18n titles, cookies, and `scripts/generate-og.mjs`).
    - Update `name` in `package.json`.
-   - Update the Worker `name`, the D1 database `name` (both derived from `SITE_CONFIG.id`, checked by `tests/unit/rebrand.test.ts`) and `D1_DATABASE_ID` in `cloudflare.config.ts`. Setting a `SITE_URL` text binding is optional and only needed to override `SITE_CONFIG.defaultSiteUrl` per environment.
+   - Update the Worker `name`, the D1 database `name` (both kept in sync with `SITE_CONFIG.id`, checked by `tests/unit/rebrand.test.ts`) and `D1_DATABASE_ID` in `cloudflare.config.ts`. Setting a `SITE_URL` text binding is optional and only needed to override `SITE_CONFIG.defaultSiteUrl` per environment.
    - Regenerate per-locale OpenGraph PNGs:
 
 ```bash
@@ -40,7 +40,7 @@ cp .dev.vars.example .dev.vars
 pnpm run admin:hash
 ```
 
-Paste the generated `ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, and `ADMIN_SESSION_VERSION=1` into `.dev.vars`.
+Paste the generated `ADMIN_PASSWORD_HASH` and `ADMIN_SESSION_SECRET` into `.dev.vars`, and set `RATE_LIMIT_SECRET`. Only the secrets declared with `bindings.secret()` in `cloudflare.config.ts` are read from `.dev.vars`. Other values, such as `ADMIN_SESSION_VERSION`, are text bindings set in `cloudflare.config.ts`. Keep the secrets in `.dev.vars` rather than `.env`: `.env` files go through `$` expansion, which corrupts PBKDF2 hashes.
 
 4. Start local development:
 

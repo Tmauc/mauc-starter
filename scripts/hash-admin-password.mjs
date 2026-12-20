@@ -34,5 +34,4 @@ console.log(
   "\nAdd these to .dev.vars (local) or Worker secrets (prod, `cf workers secrets update`):\n",
 );
 console.log(`ADMIN_PASSWORD_HASH=${hash}`);
-console.log(`ADMIN_SESSION_SECRET=${sessionSecret}`);
-console.log(`ADMIN_SESSION_VERSION=1\n`);
+console.log(`ADMIN_SESSION_SECRET=${sessionSecret}\n`);
