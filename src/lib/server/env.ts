@@ -62,10 +62,7 @@ export function parseDailyCap(raw: string | undefined): number {
 export function readServerEnv(): AppServerEnv {
   const runtimeEnv: Record<string, unknown> = workerEnv;
   const isProd = import.meta.env.PROD;
-  const nodeEnv =
-    !isProd && typeof process !== "undefined" ? (process.env as Record<string, unknown>) : {};
-  const pick = (key: string): string | undefined =>
-    readString(runtimeEnv, key) ?? readString(nodeEnv, key);
+  const pick = (key: string): string | undefined => readString(runtimeEnv, key);
 
   return {
     DB: runtimeEnv.DB as D1DatabaseLike | undefined,

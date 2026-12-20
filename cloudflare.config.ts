@@ -18,6 +18,11 @@ export default defineConfig((ctx) => ({
       WORKERS_AI_MODEL: bindings.text("@cf/meta/llama-3.3-70b-instruct-fp8-fast"),
       ADMIN_SESSION_VERSION: bindings.text("1"),
       DAILY_AI_TRANSLATION_CAP: bindings.text("200"),
+      // Values live outside this file: `.dev.vars` (or `.env` and the process environment
+      // when there is no `.dev.vars`) in development, `cf workers secrets update` in production.
+      ADMIN_PASSWORD_HASH: bindings.secret(),
+      ADMIN_SESSION_SECRET: bindings.secret(),
+      RATE_LIMIT_SECRET: bindings.secret(),
     },
   },
 }));
