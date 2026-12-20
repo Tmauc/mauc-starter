@@ -14,7 +14,7 @@ export interface RuntimeDbEnv {
 
 export async function resolveSqlDriver(env?: RuntimeDbEnv): Promise<SqlDriver> {
   if (env?.DB) {
-    // Production D1 relies on versioned `wrangler d1 migrations apply`.
+    // Production D1 relies on versioned `cf d1 migrations apply`.
     // In local dev, apply the checked-in SQL schema once if needed.
     const driver = makeD1Driver(env.DB);
     if (!import.meta.env.PROD) {
@@ -54,10 +54,7 @@ export function ensureLocalSchema(driver: SqlDriver): Effect.Effect<void, DbErro
   });
 }
 
-export async function runDb<A, E>(
-  locals: App.Locals | undefined,
-  effect: Effect.Effect<A, E, SqlDriverTag>,
-): Promise<A> {
-  const driver = await resolveSqlDriver(readServerEnv(locals));
+export async function runDb<A, E>(effect: Effect.Effect<A, E, SqlDriverTag>): Promise<A> {
+  const driver = await resolveSqlDriver(readServerEnv());
   return Effect.runPromise(effect.pipe(Effect.provide(Layer.succeed(SqlDriverTag, driver))));
 }

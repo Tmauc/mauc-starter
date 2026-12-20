@@ -16,8 +16,8 @@ const LoginSchema = Schema.Struct({
   password: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(160)),
 });
 
-export const POST: APIRoute = async ({ request, locals, url, clientAddress }) => {
-  const env = readServerEnv(locals);
+export const POST: APIRoute = async ({ request, url, clientAddress }) => {
+  const env = readServerEnv();
   if (!env.ADMIN_PASSWORD_HASH || !env.ADMIN_SESSION_SECRET || !env.RATE_LIMIT_SECRET) {
     return Response.json({ error: "Service unavailable" }, { status: 503 });
   }
@@ -44,7 +44,6 @@ export const POST: APIRoute = async ({ request, locals, url, clientAddress }) =>
   const ipHash = await hashDailyIdentifier(rawIp, env.RATE_LIMIT_SECRET);
 
   const rl = await runDb(
-    locals,
     checkSlidingRateLimit({
       bucket: "admin_login",
       ipHash,

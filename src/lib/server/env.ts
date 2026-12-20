@@ -1,3 +1,4 @@
+import { env as workerEnv } from "cloudflare:workers";
 import { SITE_CONFIG } from "../../config/site";
 import type { WorkersAiBinding, WorkersAiConfig } from "../ai/workersAi";
 import type { AdminAuthEnv } from "../auth/adminAuth";
@@ -58,8 +59,8 @@ export function parseDailyCap(raw: string | undefined): number {
   return parsed;
 }
 
-export function readServerEnv(locals: App.Locals | undefined): AppServerEnv {
-  const runtimeEnv: Record<string, unknown> = locals?.runtime?.env ?? {};
+export function readServerEnv(): AppServerEnv {
+  const runtimeEnv: Record<string, unknown> = workerEnv;
   const isProd = import.meta.env.PROD;
   const nodeEnv =
     !isProd && typeof process !== "undefined" ? (process.env as Record<string, unknown>) : {};

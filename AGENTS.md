@@ -19,7 +19,7 @@ Every contributor and coding agent working in this repository MUST follow these 
 
 ## 3. Security, Privacy & Supply-Chain
 
-- **Secrets**: never commit `.env` or `.dev.vars`. Use `.dev.vars` locally (Wrangler parses `.dev.vars` without `$` variable expansion, keeping PBKDF2 hashes intact) and Wrangler secrets in production (`ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, `RATE_LIMIT_SECRET`).
+- **Secrets**: never commit `.env` or `.dev.vars`. Use `.dev.vars` locally (the Cloudflare Vite plugin parses `.dev.vars` without `$` variable expansion, keeping PBKDF2 hashes intact) and Worker secrets (`cf workers secrets update`) in production (`ADMIN_PASSWORD_HASH`, `ADMIN_SESSION_SECRET`, `RATE_LIMIT_SECRET`).
 - **Headers & CSRF**: dynamic SSR routes pass through `src/middleware.ts` (`CSP`, `HSTS`, `X-Frame-Options`, same-origin CSRF on mutating `/api/*`); static asset headers live in `public/_headers` and must stay aligned with `src/lib/security/headers.ts`.
 - **No PII storage**: analytics accept only known public routes and use a daily rotating HMAC identifier (`RATE_LIMIT_SECRET`), retained at most 90 days.
 - **Supply-chain (Niwa K001–K004)**: keep `.nvmrc` pinned, GitHub Actions pinned to full SHA-40 commits, and `pnpm-workspace.yaml` install scripts restricted.

@@ -9,7 +9,7 @@ import { runDb } from "../../../lib/db/runtime";
 import { PayloadTooLargeError, readJsonWithLimit } from "../../../lib/security/requestGuard";
 import { parseDailyCap, readServerEnv, resolveWorkersAiConfig } from "../../../lib/server/env";
 
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request }) => {
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 12_288);
@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return Response.json({ error: "Invalid translation keys or batch size" }, { status: 400 });
   }
 
-  const env = readServerEnv(locals);
+  const env = readServerEnv();
   const workersAi = resolveWorkersAiConfig(env);
   if (!workersAi) {
     return Response.json(
@@ -51,7 +51,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return Response.json({ error: "AI translation budget is misconfigured" }, { status: 503 });
   }
 
-  const budget = await runDb(locals, reserveDailyBudget("ai_translations", cap));
+  const budget = await runDb(reserveDailyBudget("ai_translations", cap));
   if (!budget.allowed) {
     return Response.json({ error: "Daily AI translation cap reached" }, { status: 429 });
   }
@@ -73,7 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       value,
       sourceHash: hashSourceText(body.entries[key] ?? value),
     }));
-    await runDb(locals, applyI18nMutations(toSave));
+    await runDb(applyI18nMutations(toSave));
   }
 
   return Response.json({

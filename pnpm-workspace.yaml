@@ -8,7 +8,7 @@ blockExoticSubdeps: true
 
 strictDepBuilds: true
 dangerouslyAllowAllBuilds: false
-# No install script is needed: lint, tests, build and `wrangler dev` work from prebuilt binaries.
+# No install script is needed: lint, tests, build and `astro dev` work from prebuilt binaries.
 allowBuilds:
   esbuild: false
   sharp: false

@@ -8,9 +8,8 @@ import { buildAdminI18nRows, listAllI18nOverrides } from "../../lib/db/i18nRepo"
 import { runDb } from "../../lib/db/runtime";
 import { readServerEnv, resolveWorkersAiConfig } from "../../lib/server/env";
 
-const env = readServerEnv(Astro.locals);
+const env = readServerEnv();
 const [overrides, analytics] = await runDb(
-  Astro.locals,
   Effect.gen(function* () {
     yield* purgeExpiredTelemetry(90);
     const ov = yield* listAllI18nOverrides();

@@ -15,6 +15,13 @@ describe("Rebrand guardrail", () => {
     expect(mod.default.site).toBe(SITE_CONFIG.defaultSiteUrl);
   });
 
+  it("keeps the Cloudflare Worker and D1 names synchronized with SITE_CONFIG.id", async () => {
+    const { default: config } = await import("../../cloudflare.config");
+    const { worker } = config({ mode: "production", isPreview: false });
+    expect(worker.name).toBe(SITE_CONFIG.id);
+    expect(worker.env.DB.name).toBe(`${SITE_CONFIG.id}-db`);
+  });
+
   it("derives cookies, fallback origins, JSON-LD, and meta titles dynamically under a rebrand", () => {
     expect(LOCALE_COOKIE_NAME).toBe(`${SITE_CONFIG.cookiePrefix}_locale`);
 
