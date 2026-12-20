@@ -22,15 +22,15 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const decoded = Effect.runSync(
-    Effect.either(
-      Schema.decodeUnknown(TranslateBatchRequestSchema)(raw, { onExcessProperty: "error" }),
+    Effect.result(
+      Schema.decodeUnknownEffect(TranslateBatchRequestSchema)(raw, { onExcessProperty: "error" }),
     ),
   );
-  if (decoded._tag === "Left") {
+  if (decoded._tag === "Failure") {
     return Response.json({ error: "Invalid translation batch schema" }, { status: 400 });
   }
 
-  const body = decoded.right;
+  const body = decoded.success;
   const keys = Object.keys(body.entries);
   const knownKeys = new Set(getAllMessageKeys());
   if (keys.length === 0 || keys.length > 25 || keys.some((k) => !knownKeys.has(k))) {
@@ -57,17 +57,17 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   const result = await Effect.runPromise(
-    Effect.either(
+    Effect.result(
       translateEntriesBatch(body.entries, body.sourceLocale, body.targetLocale, workersAi),
     ),
   );
-  if (result._tag === "Left") {
-    console.error("Workers AI translation failed", result.left.message);
+  if (result._tag === "Failure") {
+    console.error("Workers AI translation failed", result.failure.message);
     return Response.json({ error: "AI translation failed" }, { status: 502 });
   }
 
   if (body.persist) {
-    const toSave = Object.entries(result.right.translated).map(([key, value]) => ({
+    const toSave = Object.entries(result.success.translated).map(([key, value]) => ({
       key,
       locale: body.targetLocale,
       value,
@@ -78,7 +78,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   return Response.json({
     ok: true,
-    provider: result.right.provider,
-    translated: result.right.translated,
+    provider: result.success.provider,
+    translated: result.success.translated,
   });
 };
