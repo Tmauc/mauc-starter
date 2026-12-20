@@ -1,0 +1,62 @@
+---
+import { Effect, Layer } from "effect";
+import { AdminWorkbench } from "../../components/admin/AdminWorkbench";
+import { SITE_CONFIG } from "../../config/site";
+import { LOCALES } from "../../i18n/registry";
+import { getAllMessageKeys, getStaticMessages, hashSourceText } from "../../i18n/translator";
+import Layout from "../../layouts/Layout.astro";
+import { getAnalyticsSummary, purgeExpiredRateLimits } from "../../lib/db/analyticsRepo";
+import { SqlDriverTag } from "../../lib/db/driver";
+import { listAllI18nOverrides } from "../../lib/db/i18nRepo";
+import { resolveSqlDriver } from "../../lib/db/runtime";
+import { readServerEnv, resolveWorkersAiConfig } from "../../lib/server/env";
+
+const env = readServerEnv(Astro.locals);
+const driver = await resolveSqlDriver(env);
+const layer = Layer.succeed(SqlDriverTag, driver);
+
+const [overrides, analytics] = await Effect.runPromise(
+  Effect.gen(function* () {
+    yield* purgeExpiredRateLimits();
+    const ov = yield* listAllI18nOverrides();
+    const stats = yield* getAnalyticsSummary(30);
+    return [ov, stats] as const;
+  }).pipe(Effect.provide(layer)),
+);
+
+const overrideMap = new Map(overrides.map((o) => [`${o.locale}:${o.key}`, o]));
+const enBase = getStaticMessages("en");
+const i18nRows = getAllMessageKeys().map((key) => {
+  const enValue = overrideMap.get(`en:${key}`)?.value ?? enBase[key] ?? "";
+  const enHash = hashSourceText(enValue);
+  const values: Record<string, { value: string; stale: boolean; overridden: boolean }> = {};
+  for (const locale of LOCALES) {
+    const ov = overrideMap.get(`${locale}:${key}`);
+    const staticVal = getStaticMessages(locale)[key] ?? "";
+    const stale =
+      locale !== "en" && ov !== undefined && ov.sourceHash !== "" && ov.sourceHash !== enHash;
+    values[locale] = { value: ov?.value ?? staticVal, stale, overridden: ov !== undefined };
+  }
+  return { key, values };
+});
+
+const messages = getStaticMessages("en");
+const aiEnabled = resolveWorkersAiConfig(env) !== undefined;
+---
+
+<Layout
+  locale="en"
+  messages={messages}
+  title={`Admin Studio · ${SITE_CONFIG.name}`}
+  description="Admin workbench"
+  siteUrl={env.SITE_URL ?? SITE_CONFIG.defaultSiteUrl}
+  subPath=""
+  noindex={true}
+>
+  <AdminWorkbench
+    client:load
+    initialI18n={i18nRows}
+    initialAnalytics={analytics}
+    aiEnabled={aiEnabled}
+  />
+</Layout>

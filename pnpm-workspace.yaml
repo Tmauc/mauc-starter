@@ -1,0 +1,15 @@
+minimumReleaseAge: 10080 # 7 days in minutes
+minimumReleaseAgeStrict: true
+minimumReleaseAgeIgnoreMissingTime: false
+
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 43200 # 30 days
+blockExoticSubdeps: true
+
+strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
+# No install script is needed: lint, tests, build and `wrangler dev` work from prebuilt binaries.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  workerd: false

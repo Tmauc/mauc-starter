@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+
+:root {
+  --app-bg: #f8f8f6;
+  --app-surface: #ffffff;
+  --app-ink: #111110;
+  --app-muted: #52524d;
+  --app-line: #e4e4df;
+  --app-line-strong: #c8c8c0;
+  --app-accent: #ff6b35;
+  --app-focus: #111110;
+}
+
+@layer base {
+  html {
+    background-color: var(--app-bg);
+    color: var(--app-ink);
+    font-family: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    background-color: var(--app-bg);
+    background-image:
+      linear-gradient(to right, rgba(17, 17, 16, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(17, 17, 16, 0.045) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  code,
+  pre,
+  .font-mono {
+    font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--app-focus);
+    outline-offset: 2px;
+  }
+}
+
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 1rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background: var(--app-ink);
+  color: var(--app-surface);
+  padding: 0.625rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: top 140ms ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

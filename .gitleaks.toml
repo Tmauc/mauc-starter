@@ -1,0 +1,11 @@
+title = "mauc-starter gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow example environment templates"
+paths = [
+  '''\.env\.example$''',
+  '''\.dev\.vars\.example$''',
+]

@@ -1,0 +1,131 @@
+---
+import { ClientRouter } from "astro:transitions";
+import { SITE_CONFIG } from "../config/site";
+import { buildAlternateLinks, LOCALE_CONFIGS, localizedPath } from "../i18n/registry";
+import { t } from "../i18n/translator";
+import type { Locale, MessageDict, SiteSubPath } from "../i18n/types";
+import { buildSiteJsonLd } from "../lib/seo/jsonLd";
+import "../styles/global.css";
+import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
+
+interface Props {
+  locale: Locale;
+  messages: MessageDict;
+  title: string;
+  description: string;
+  siteUrl: string;
+  subPath: SiteSubPath;
+  noindex?: boolean;
+}
+
+const { locale, messages, title, description, siteUrl, subPath, noindex = false } = Astro.props;
+const origin = siteUrl.replace(/\/$/, "");
+const canonical = `${origin}${localizedPath(locale, subPath)}`;
+const alternates = buildAlternateLinks(origin, subPath);
+const ogImage = `${origin}/og/${locale}.png`;
+const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
+---
+
+<!doctype html>
+<html lang={LOCALE_CONFIGS[locale].bcp47}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={SITE_CONFIG.themeColor} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonical} />
+    {
+      !noindex &&
+        alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {!noindex && <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    <ClientRouter />
+  </head>
+  <body data-track={noindex ? "0" : "1"} class="flex min-h-dvh flex-col text-[var(--app-ink)]">
+    <a href="#main-content" class="skip-link">{t(messages, "a11y.skipToContent")}</a>
+
+    <header class="border-b border-[var(--app-line)] bg-[var(--app-surface)]/90 backdrop-blur-sm">
+      <div
+        class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
+      >
+        <a
+          href={localizedPath(locale, "")}
+          class="inline-flex min-h-10 items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-[var(--app-ink)]"
+        >
+          <span aria-hidden="true" class="grid grid-cols-2 gap-0.5">
+            <span class="h-2 w-2 rounded-[2px] bg-[#ff6b35]"></span>
+            <span class="h-2 w-2 rounded-[2px] bg-[#111110]"></span>
+            <span class="h-2 w-2 rounded-[2px] bg-[#00a95c]"></span>
+            <span class="h-2 w-2 rounded-[2px] bg-[#2e4fa8]"></span>
+          </span>
+          <span>{SITE_CONFIG.name}</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-3">
+          <a
+            href="/admin"
+            class="inline-flex min-h-10 items-center rounded-lg px-2.5 font-mono text-xs text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
+          >
+            {t(messages, "nav.admin")}
+          </a>
+          <LanguageSwitcher
+            client:idle
+            locale={locale}
+            subPath={subPath}
+            ariaLabel={t(messages, "nav.languageLabel")}
+          />
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <footer class="border-t border-[var(--app-line)] bg-[var(--app-surface)]">
+      <div
+        class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--app-muted)] sm:px-6"
+      >
+        <p class="font-mono">{t(messages, "footer.tagline")}</p>
+        <nav aria-label="Legal" class="flex items-center gap-4 font-mono">
+          <a
+            href={localizedPath(locale, "legal")}
+            class="inline-flex min-h-10 items-center hover:text-[var(--app-ink)] hover:underline"
+          >
+            {t(messages, "nav.legal")}
+          </a>
+          <a
+            href={localizedPath(locale, "privacy")}
+            class="inline-flex min-h-10 items-center hover:text-[var(--app-ink)] hover:underline"
+          >
+            {t(messages, "nav.privacy")}
+          </a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      import { normalizeLocale } from "../i18n/registry";
+      import { sendPageViewBeacon } from "../lib/dom/analyticsBeacon";
+
+      const track = () => {
+        if (document.body.dataset.track !== "1") return;
+        const lang = document.documentElement.lang || "en";
+        sendPageViewBeacon(normalizeLocale(lang));
+      };
+      document.addEventListener("astro:page-load", track);
+    </script>
+  </body>
+</html>
