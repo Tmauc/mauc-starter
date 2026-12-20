@@ -61,7 +61,7 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^16.5.0",
-    "happy-dom": "^17.6.3",
+    "happy-dom": "^21.0.4",
     "knip": "^5.88.1",
     "prettier": "^3.10.2",
     "prettier-plugin-astro": "^0.14.1",
@@ -69,6 +69,6 @@
     "sharp": "^0.34.5",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^3.2.7"
+    "vitest": "^5.1.2"
   }
 }
