@@ -196,7 +196,7 @@ describe("i18n & Workers AI translator contract", () => {
         }),
     };
     const badPlaceholder = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         translateEntriesBatch(
           { "legal.publisherBody": "Published by {authorName}. Contact: {contactEmail}." },
           "en",
@@ -205,28 +205,28 @@ describe("i18n & Workers AI translator contract", () => {
         ),
       ),
     );
-    expect(badPlaceholder._tag).toBe("Left");
+    expect(badPlaceholder._tag).toBe("Failure");
 
     // Reject unknown keys and HTML output
     const unknownKey = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         translateEntriesBatch({ "unknown.fake": "Hello" }, "en", "fr", { binding, model: "m" }),
       ),
     );
-    expect(unknownKey._tag).toBe("Left");
+    expect(unknownKey._tag).toBe("Failure");
 
     const htmlBinding = {
       run: () => Promise.resolve({ response: JSON.stringify({ "hero.title": "<b>Unsafe</b>" }) }),
     };
     const badHtml = await Effect.runPromise(
-      Effect.either(
+      Effect.result(
         translateEntriesBatch({ "hero.title": "Safe title" }, "en", "fr", {
           binding: htmlBinding,
           model: "m",
         }),
       ),
     );
-    expect(badHtml._tag).toBe("Left");
+    expect(badHtml._tag).toBe("Failure");
 
     const raw = await Effect.runPromise(
       callWorkersAiRaw({ binding, model: "m" }, "sys", "usr", { timeoutMs: 2000 }),

@@ -12,10 +12,10 @@ import {
 import { readServerEnv } from "../../lib/server/env";
 
 const BeaconSchema = Schema.Struct({
-  path: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(120)),
-  locale: Schema.String.pipe(Schema.minLength(2), Schema.maxLength(8)),
-  referrer: Schema.optional(Schema.String.pipe(Schema.maxLength(240))),
-  deviceType: Schema.Literal("mobile", "tablet", "desktop"),
+  path: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(120)),
+  locale: Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(8)),
+  referrer: Schema.optional(Schema.String.check(Schema.isMaxLength(240))),
+  deviceType: Schema.Literals(["mobile", "tablet", "desktop"]),
 });
 
 function extractHost(rawUrl: string | undefined): string {
@@ -35,11 +35,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     return new Response(null, { status: 204 });
   }
   const decoded = Effect.runSync(
-    Effect.either(Schema.decodeUnknown(BeaconSchema)(raw, { onExcessProperty: "error" })),
+    Effect.result(Schema.decodeUnknownEffect(BeaconSchema)(raw, { onExcessProperty: "error" })),
   );
-  if (decoded._tag === "Left") return new Response(null, { status: 204 });
+  if (decoded._tag === "Failure") return new Response(null, { status: 204 });
 
-  const body = decoded.right;
+  const body = decoded.success;
   if (!isKnownPublicPath(body.path)) return new Response(null, { status: 204 });
 
   const env = readServerEnv();

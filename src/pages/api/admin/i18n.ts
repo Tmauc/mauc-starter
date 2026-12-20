@@ -15,15 +15,15 @@ import { PayloadTooLargeError, readJsonWithLimit } from "../../../lib/security/r
 const SaveEntriesSchema = Schema.Struct({
   entries: Schema.Array(
     Schema.Struct({
-      key: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(80)),
+      key: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
       locale: LocaleSchema,
-      value: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(1200)),
+      value: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(1200)),
     }),
-  ).pipe(Schema.minItems(1), Schema.maxItems(100)),
+  ).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
 });
 
 const DeleteEntrySchema = Schema.Struct({
-  key: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(80)),
+  key: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(80)),
   locale: LocaleSchema,
 });
 
@@ -44,20 +44,22 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
   const decoded = Effect.runSync(
-    Effect.either(Schema.decodeUnknown(SaveEntriesSchema)(raw, { onExcessProperty: "error" })),
+    Effect.result(
+      Schema.decodeUnknownEffect(SaveEntriesSchema)(raw, { onExcessProperty: "error" }),
+    ),
   );
-  if (decoded._tag === "Left") {
+  if (decoded._tag === "Failure") {
     return Response.json({ error: "Invalid i18n entries payload" }, { status: 400 });
   }
 
   const knownKeys = new Set(getAllMessageKeys());
-  if (decoded.right.entries.some((e) => !knownKeys.has(e.key))) {
+  if (decoded.success.entries.some((e) => !knownKeys.has(e.key))) {
     return Response.json({ error: "Unknown i18n key" }, { status: 400 });
   }
 
   const enBase = getStaticMessages("en");
   const batchEn = new Map(
-    decoded.right.entries.filter((e) => e.locale === "en").map((e) => [e.key, e.value]),
+    decoded.success.entries.filter((e) => e.locale === "en").map((e) => [e.key, e.value]),
   );
 
   const saved = await runDb(
@@ -69,7 +71,7 @@ export const POST: APIRoute = async ({ request }) => {
       const upserts: { key: string; locale: Locale; value: string; sourceHash: string }[] = [];
       const deletes: { key: string; locale: Locale }[] = [];
 
-      for (const entry of decoded.right.entries) {
+      for (const entry of decoded.success.entries) {
         const staticVal = getStaticMessages(entry.locale)[entry.key];
         if (staticVal !== undefined && entry.value === staticVal) {
           deletes.push({ key: entry.key, locale: entry.locale });
@@ -103,12 +105,14 @@ export const DELETE: APIRoute = async ({ request }) => {
     );
   }
   const decoded = Effect.runSync(
-    Effect.either(Schema.decodeUnknown(DeleteEntrySchema)(raw, { onExcessProperty: "error" })),
+    Effect.result(
+      Schema.decodeUnknownEffect(DeleteEntrySchema)(raw, { onExcessProperty: "error" }),
+    ),
   );
-  if (decoded._tag === "Left") {
+  if (decoded._tag === "Failure") {
     return Response.json({ error: "Invalid delete payload" }, { status: 400 });
   }
-  const { key, locale } = decoded.right;
+  const { key, locale } = decoded.success;
   const staticVal = getStaticMessages(locale)[key] ?? "";
   await runDb(applyI18nMutations([], [{ key, locale }]));
   return Response.json({ ok: true, value: staticVal });

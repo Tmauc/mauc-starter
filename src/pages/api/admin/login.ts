@@ -13,7 +13,7 @@ import {
 import { readServerEnv } from "../../../lib/server/env";
 
 const LoginSchema = Schema.Struct({
-  password: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(160)),
+  password: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(160)),
 });
 
 export const POST: APIRoute = async ({ request, url, clientAddress }) => {
@@ -34,9 +34,9 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
   }
 
   const decoded = Effect.runSync(
-    Effect.either(Schema.decodeUnknown(LoginSchema)(raw, { onExcessProperty: "error" })),
+    Effect.result(Schema.decodeUnknownEffect(LoginSchema)(raw, { onExcessProperty: "error" })),
   );
-  if (decoded._tag === "Left") {
+  if (decoded._tag === "Failure") {
     return Response.json({ error: "Invalid credentials format" }, { status: 400 });
   }
 
@@ -58,7 +58,7 @@ export const POST: APIRoute = async ({ request, url, clientAddress }) => {
     );
   }
 
-  const valid = await verifyPasswordPbkdf2(decoded.right.password, env.ADMIN_PASSWORD_HASH);
+  const valid = await verifyPasswordPbkdf2(decoded.success.password, env.ADMIN_PASSWORD_HASH);
   if (!valid) {
     return Response.json({ error: "Invalid credentials" }, { status: 401 });
   }

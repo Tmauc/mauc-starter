@@ -21,7 +21,6 @@ export interface SqlDriver {
 }
 
 // Internal Effect service tag identifier; keep stable across rebrands.
-export class SqlDriverTag extends Context.Tag("mauc-starter/SqlDriver")<
-  SqlDriverTag,
-  SqlDriver
->() {}
+export class SqlDriverTag extends Context.Service<SqlDriverTag, SqlDriver>()(
+  "mauc-starter/SqlDriver",
+) {}
