@@ -16,25 +16,23 @@ const { locale, subPath, ariaLabel } = Astro.props;
   aria-label={ariaLabel}
   class="inline-flex rounded-lg border border-[var(--app-line-strong)] bg-[var(--app-bg)] p-0.5"
 >
-  {
-    LOCALES.map((code) => {
-      const active = code === locale;
-      const basePath = localizedPath(code, subPath);
-      const href = active ? basePath : `${basePath}?lang=${code}`;
-      return (
-        <a
-          href={href}
-          hreflang={code}
-          aria-current={active ? "page" : undefined}
-          class={`inline-flex min-h-9 items-center rounded-md px-2.5 font-mono text-xs font-medium transition-colors ${
-            active
-              ? "bg-[var(--app-ink)] text-[var(--app-surface)]"
-              : "text-[var(--app-muted)] hover:text-[var(--app-ink)]"
-          }`}
-        >
-          {LOCALE_CONFIGS[code].shortLabel}
-        </a>
-      );
-    })
-  }
+  {LOCALES.map((code) => {
+    const active = code === locale;
+    const basePath = localizedPath(code, subPath);
+    const href = active ? basePath : `${basePath}?lang=${code}`;
+    return (
+      <a
+        href={href}
+        hreflang={code}
+        aria-current={active ? "page" : undefined}
+        class={`inline-flex min-h-9 items-center rounded-md px-2.5 font-mono text-xs font-medium transition-colors ${
+          active
+            ? "bg-[var(--app-ink)] text-[var(--app-surface)]"
+            : "text-[var(--app-muted)] hover:text-[var(--app-ink)]"
+        }`}
+      >
+        {LOCALE_CONFIGS[code].shortLabel}
+      </a>
+    );
+  })}
 </div>

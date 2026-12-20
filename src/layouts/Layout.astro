@@ -38,21 +38,14 @@ const altLocales = LOCALES.filter((c) => c !== locale);
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {!noindex && <link rel="canonical" href={canonical} />}
-    {
-      !noindex &&
-        alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)
-    }
+    {!noindex &&
+      alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={SITE_CONFIG.name} />
     <meta property="og:locale" content={LOCALE_CONFIGS[locale].bcp47.replace("-", "_")} />
-    {
-      altLocales.map((alt) => (
-        <meta
-          property="og:locale:alternate"
-          content={LOCALE_CONFIGS[alt].bcp47.replace("-", "_")}
-        />
-      ))
-    }
+    {altLocales.map((alt) => (
+      <meta property="og:locale:alternate" content={LOCALE_CONFIGS[alt].bcp47.replace("-", "_")} />
+    ))}
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -65,12 +58,12 @@ const altLocales = LOCALES.filter((c) => c !== locale);
     <ClientRouter />
   </head>
   <body data-track={noindex ? "0" : "1"} class="flex min-h-dvh flex-col text-[var(--app-ink)]">
-    <a href="#main-content" class="skip-link">{t(messages, "a11y.skipToContent")}</a>
+    <a href="#main-content" class="skip-link">
+      {t(messages, "a11y.skipToContent")}
+    </a>
 
     <header class="border-b border-[var(--app-line)] bg-[var(--app-surface)]/95 backdrop-blur-sm">
-      <div
-        class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
-      >
+      <div class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <a
           href={localizedPath(locale, "")}
           class="inline-flex min-h-10 items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-[var(--app-ink)]"
@@ -99,9 +92,7 @@ const altLocales = LOCALES.filter((c) => c !== locale);
     </main>
 
     <footer class="border-t border-[var(--app-line)] bg-[var(--app-surface)]">
-      <div
-        class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--app-muted)] sm:px-6"
-      >
+      <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-[var(--app-muted)] sm:px-6">
         <p class="font-mono">{t(messages, "footer.tagline")}</p>
         <nav aria-label="Legal" class="flex items-center gap-4 font-mono">
           <a
