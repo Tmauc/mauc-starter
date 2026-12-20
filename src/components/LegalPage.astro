@@ -12,7 +12,10 @@ interface Props {
 
 const { data, kind } = Astro.props;
 const title = t(data.messages, kind === "legal" ? "meta.legalTitle" : "meta.privacyTitle");
-const description = t(data.messages, "meta.description");
+const description = t(
+  data.messages,
+  kind === "legal" ? "meta.legalDescription" : "meta.privacyDescription",
+);
 const params = {
   authorName: SITE_CONFIG.authorName,
   contactEmail: SITE_CONFIG.contactEmail,

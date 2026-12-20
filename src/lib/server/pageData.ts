@@ -1,11 +1,10 @@
 import { Effect, Layer } from "effect";
-import { SITE_CONFIG } from "../../config/site";
 import { mergeMessageOverrides } from "../../i18n/translator";
 import type { Locale, MessageDict } from "../../i18n/types";
 import { SqlDriverTag } from "../db/driver";
 import { getI18nOverridesMap } from "../db/i18nRepo";
 import { resolveSqlDriver } from "../db/runtime";
-import { readServerEnv } from "./env";
+import { normalizeSiteOrigin, readServerEnv } from "./env";
 
 export interface PublicPageData {
   readonly locale: Locale;
@@ -16,21 +15,22 @@ export interface PublicPageData {
 export async function loadPublicPageData(
   locals: App.Locals | undefined,
   locale: Locale,
+  requestUrl?: URL,
 ): Promise<PublicPageData> {
   const env = readServerEnv(locals);
-  const driver = await resolveSqlDriver(env);
-  const layer = Layer.succeed(SqlDriverTag, driver);
-
-  const overrides = await Effect.runPromise(
-    getI18nOverridesMap(locale).pipe(
-      Effect.provide(layer),
-      Effect.catchAll(() => Effect.succeed(new Map<string, string>())),
-    ),
-  );
+  let overrides = new Map<string, string>();
+  try {
+    const driver = await resolveSqlDriver(env);
+    overrides = await Effect.runPromise(
+      getI18nOverridesMap(locale).pipe(Effect.provide(Layer.succeed(SqlDriverTag, driver))),
+    );
+  } catch (err) {
+    console.warn("Public i18n D1 lookup failed, falling back to static messages", err);
+  }
 
   return {
     locale,
     messages: mergeMessageOverrides(locale, overrides),
-    siteUrl: env.SITE_URL ?? SITE_CONFIG.defaultSiteUrl,
+    siteUrl: normalizeSiteOrigin(env.SITE_URL, requestUrl?.origin),
   };
 }

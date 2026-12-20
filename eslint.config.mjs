@@ -67,28 +67,15 @@ export default [
         "error",
         { allowNumber: true, allowBoolean: true },
       ],
-      "no-restricted-syntax": [
-        "error",
-        {
-          selector: "TSAsExpression > TSAsExpression",
-          message:
-            "Double type assertions are forbidden. Validate with Effect Schema or type guards.",
-        },
-      ],
-    },
-  },
-  {
-    files: ["src/components/**/*.{ts,tsx}"],
-    rules: {
       "no-restricted-imports": [
         "error",
         {
           paths: [
             {
               name: "react",
-              importNames: ["useEffect", "useLayoutEffect"],
+              importNames: ["useEffect", "useLayoutEffect", "useInsertionEffect"],
               message:
-                "Avoid useEffect/useLayoutEffect in UI components. Use React 19 ref cleanup callbacks, useSyncExternalStore, event handlers, or pure DOM controllers.",
+                "Avoid useEffect/useLayoutEffect/useInsertionEffect in src/. Use React 19 ref cleanup callbacks, useSyncExternalStore, event handlers, or pure DOM controllers.",
             },
           ],
         },
@@ -97,15 +84,13 @@ export default [
         "error",
         {
           selector: "TSAsExpression > TSAsExpression",
-          message: "Double type assertions are forbidden.",
+          message:
+            "Double type assertions are forbidden. Validate with Effect Schema or type guards.",
         },
         {
-          selector: "CallExpression[callee.property.name='useEffect']",
-          message: "Avoid React.useEffect in UI components.",
-        },
-        {
-          selector: "CallExpression[callee.property.name='useLayoutEffect']",
-          message: "Avoid React.useLayoutEffect in UI components.",
+          selector:
+            "CallExpression[callee.property.name=/^(useEffect|useLayoutEffect|useInsertionEffect)$/]",
+          message: "Avoid React effect hooks in src/.",
         },
       ],
     },
@@ -114,13 +99,17 @@ export default [
     files: ["tests/**/*.{ts,tsx}"],
     rules: {
       "max-lines": ["error", { max: 220, skipBlankLines: true, skipComments: true }],
-      "no-restricted-syntax": [
+      "no-restricted-imports": [
         "error",
         {
-          selector:
-            "CallExpression[callee.object.name='vi'][callee.property.name=/^(mock|doMock|stubGlobal|stubEnv)$/]",
-          message:
-            "Zero-mock test policy: vi.mock / vi.doMock / vi.stubGlobal are banned. Use real :memory: SQLite, Effect Layers, or loopback node:http servers.",
+          paths: [
+            {
+              name: "vitest",
+              importNames: ["vi"],
+              message:
+                "Zero-mock test policy: importing `vi` is banned. Use real :memory: SQLite, Effect Layers, or loopback node:http servers.",
+            },
+          ],
         },
       ],
     },

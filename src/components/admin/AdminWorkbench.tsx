@@ -4,7 +4,7 @@ import type { AnalyticsSummary } from "../../lib/db/analyticsRepo";
 import { AnalyticsPanel } from "./AnalyticsPanel";
 import { I18nPanel, type AdminI18nRow } from "./I18nPanel";
 
-type AdminTab = "i18n" | "analytics";
+type AdminSection = "i18n" | "analytics";
 
 interface AdminWorkbenchProps {
   readonly initialI18n: readonly AdminI18nRow[];
@@ -13,7 +13,7 @@ interface AdminWorkbenchProps {
 }
 
 export function AdminWorkbench({ initialI18n, initialAnalytics, aiEnabled }: AdminWorkbenchProps) {
-  const [tab, setTab] = useState<AdminTab>("i18n");
+  const [section, setSection] = useState<AdminSection>("i18n");
 
   const signOut = async (): Promise<void> => {
     await fetch("/api/admin/logout", {
@@ -53,22 +53,21 @@ export function AdminWorkbench({ initialI18n, initialAnalytics, aiEnabled }: Adm
         </div>
       </header>
 
-      <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-2">
+      <nav aria-label="Admin sections" className="flex flex-wrap gap-2">
         {(
           [
             { id: "i18n", label: "Texts & i18n" },
             { id: "analytics", label: "Analytics" },
           ] as const
         ).map((item) => {
-          const active = tab === item.id;
+          const active = section === item.id;
           return (
             <button
               key={item.id}
-              role="tab"
               type="button"
-              aria-selected={active}
+              aria-pressed={active}
               onClick={() => {
-                setTab(item.id);
+                setSection(item.id);
               }}
               className={`min-h-10 cursor-pointer rounded-lg border px-4 font-mono text-xs font-medium transition-colors ${
                 active
@@ -80,10 +79,10 @@ export function AdminWorkbench({ initialI18n, initialAnalytics, aiEnabled }: Adm
             </button>
           );
         })}
-      </div>
+      </nav>
 
-      <section>
-        {tab === "i18n" ? (
+      <section aria-label={section === "i18n" ? "Texts & i18n" : "Analytics"}>
+        {section === "i18n" ? (
           <I18nPanel initialRows={initialI18n} aiEnabled={aiEnabled} />
         ) : (
           <AnalyticsPanel summary={initialAnalytics} />

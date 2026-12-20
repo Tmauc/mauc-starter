@@ -4,6 +4,7 @@ import type { AdminAuthEnv } from "../auth/adminAuth";
 import type { D1DatabaseLike } from "../db/d1Driver";
 
 const DEFAULT_WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const DEFAULT_DAILY_CAP = 200;
 
 export interface AppServerEnv extends AdminAuthEnv {
   readonly DB?: D1DatabaseLike;
@@ -26,6 +27,28 @@ function readWorkersAiBinding(source: Record<string, unknown>): WorkersAiBinding
     : undefined;
 }
 
+export function normalizeSiteOrigin(raw: string | undefined, fallbackOrigin?: string): string {
+  const candidate = raw ?? fallbackOrigin ?? SITE_CONFIG.defaultSiteUrl;
+  try {
+    const parsed = new URL(candidate);
+    if ((parsed.protocol === "https:" || parsed.protocol === "http:") && !parsed.username) {
+      return parsed.origin;
+    }
+  } catch {
+    // Fall through to safe default
+  }
+  return SITE_CONFIG.defaultSiteUrl;
+}
+
+export function parseDailyCap(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_DAILY_CAP;
+  const parsed = Number(raw);
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 100_000) {
+    return 0;
+  }
+  return parsed;
+}
+
 export function readServerEnv(locals: App.Locals | undefined): AppServerEnv {
   const runtimeEnv: Record<string, unknown> = locals?.runtime?.env ?? {};
   const isProd = import.meta.env.PROD;
@@ -33,20 +56,19 @@ export function readServerEnv(locals: App.Locals | undefined): AppServerEnv {
     !isProd && typeof process !== "undefined" ? (process.env as Record<string, unknown>) : {};
   const pick = (key: string): string | undefined =>
     readString(runtimeEnv, key) ?? readString(nodeEnv, key);
-  const pickOr = (key: string, fallback: string): string => pick(key) ?? fallback;
 
   return {
     DB: runtimeEnv.DB as D1DatabaseLike | undefined,
     AI: readWorkersAiBinding(runtimeEnv),
-    WORKERS_AI_MODEL: pickOr("WORKERS_AI_MODEL", DEFAULT_WORKERS_AI_MODEL),
-    SITE_URL: pickOr("SITE_URL", SITE_CONFIG.defaultSiteUrl),
+    WORKERS_AI_MODEL: pick("WORKERS_AI_MODEL") ?? DEFAULT_WORKERS_AI_MODEL,
+    SITE_URL: pick("SITE_URL"),
     ADMIN_PASSWORD_HASH: pick("ADMIN_PASSWORD_HASH"),
     ADMIN_SESSION_SECRET: pick("ADMIN_SESSION_SECRET"),
-    ADMIN_SESSION_VERSION: pickOr("ADMIN_SESSION_VERSION", "1"),
+    ADMIN_SESSION_VERSION: pick("ADMIN_SESSION_VERSION") ?? "1",
     CF_ACCESS_TEAM_DOMAIN: pick("CF_ACCESS_TEAM_DOMAIN"),
     CF_ACCESS_AUD: pick("CF_ACCESS_AUD"),
-    RATE_LIMIT_SECRET: pickOr("RATE_LIMIT_SECRET", `${SITE_CONFIG.id}-daily-pepper`),
-    DAILY_AI_TRANSLATION_CAP: pickOr("DAILY_AI_TRANSLATION_CAP", "200"),
+    RATE_LIMIT_SECRET: pick("RATE_LIMIT_SECRET") ?? (isProd ? undefined : `${SITE_CONFIG.id}-dev`),
+    DAILY_AI_TRANSLATION_CAP: pick("DAILY_AI_TRANSLATION_CAP"),
   };
 }
 

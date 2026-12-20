@@ -1,6 +1,7 @@
 import { Schema } from "effect";
+import { LOCALES } from "./types";
 
-export const LocaleSchema = Schema.Literal("en", "fr");
+export const LocaleSchema = Schema.Literal(...LOCALES);
 
 export const TranslateBatchRequestSchema = Schema.Struct({
   sourceLocale: LocaleSchema,

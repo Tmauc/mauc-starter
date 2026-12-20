@@ -41,9 +41,9 @@ export function AnalyticsPanel({ summary }: AnalyticsPanelProps) {
           <p className="mt-2 text-2xl font-semibold text-[var(--app-ink)]">{summary.totalViews}</p>
         </div>
         <div className="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
-          <p className="font-mono text-xs text-[var(--app-muted)] uppercase">Cookieless Uniques</p>
+          <p className="font-mono text-xs text-[var(--app-muted)] uppercase">Daily Uniques Sum</p>
           <p className="mt-2 text-2xl font-semibold text-[var(--app-ink)]">
-            {summary.uniqueVisitors}
+            {summary.dailyUniqueSum}
           </p>
         </div>
         <div className="rounded-xl border border-[var(--app-line)] bg-[var(--app-surface)] p-4">
@@ -64,27 +64,48 @@ export function AnalyticsPanel({ summary }: AnalyticsPanelProps) {
         <h3 className="font-mono text-xs font-semibold text-[var(--app-muted)] uppercase">
           Daily Views
         </h3>
-        <div className="mt-4 flex h-32 items-end gap-1.5">
-          {summary.byDay.length === 0 ? (
-            <p className="text-xs text-[var(--app-muted)]">No daily traffic recorded yet.</p>
-          ) : (
-            summary.byDay.map((d) => (
-              <div
-                key={d.day}
-                className="flex flex-1 flex-col items-center gap-1"
-                title={`${d.day}: ${d.views} views`}
-              >
+        {summary.byDay.length === 0 ? (
+          <p className="mt-4 text-xs text-[var(--app-muted)]">No daily traffic recorded yet.</p>
+        ) : (
+          <>
+            <div aria-hidden="true" className="mt-4 flex h-32 items-end gap-1.5 overflow-x-auto">
+              {summary.byDay.map((d) => (
                 <div
-                  className="w-full rounded-t bg-[var(--app-ink)]"
-                  style={{ height: `${Math.max(8, Math.round((d.views / maxViews) * 100))}%` }}
-                />
-                <span className="font-mono text-[9px] text-[var(--app-muted)]">
-                  {d.day.slice(5)}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
+                  key={d.day}
+                  className="flex min-w-7 flex-1 flex-col items-center gap-1"
+                  title={`${d.day}: ${d.views} views`}
+                >
+                  <div
+                    className="w-full rounded-t bg-[var(--app-ink)]"
+                    style={{ height: `${Math.max(8, Math.round((d.views / maxViews) * 100))}%` }}
+                  />
+                  <span className="font-mono text-[9px] text-[var(--app-muted)]">
+                    {d.day.slice(5)}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <table className="sr-only">
+              <caption>Daily page views and unique visitors</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Views</th>
+                  <th scope="col">Daily uniques</th>
+                </tr>
+              </thead>
+              <tbody>
+                {summary.byDay.map((d) => (
+                  <tr key={d.day}>
+                    <td>{d.day}</td>
+                    <td>{d.views}</td>
+                    <td>{d.uniques}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

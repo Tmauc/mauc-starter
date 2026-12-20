@@ -13,9 +13,9 @@ const title = t(data.messages, "meta.title");
 const description = t(data.messages, "meta.description");
 
 const features = [
-  { key: "edge", accent: "#ff6b35" },
-  { key: "security", accent: "#111110" },
-  { key: "i18n", accent: "#2e4fa8" },
+  { key: "edge", accent: "var(--app-accent)" },
+  { key: "security", accent: "var(--app-ink)" },
+  { key: "i18n", accent: "var(--color-app-target)" },
   { key: "quality", accent: "#00a95c" },
 ] as const;
 ---
@@ -41,8 +41,8 @@ const features = [
 
     <div class="mt-8 flex flex-wrap items-center gap-3">
       <a
-        href="/admin"
-        class="inline-flex min-h-11 items-center rounded-lg border border-[#111110] bg-[#111110] px-5 font-mono text-xs font-semibold text-white shadow-[3px_3px_0_#ff6b35] transition-transform hover:-translate-y-0.5"
+        href="#features"
+        class="inline-flex min-h-11 items-center rounded-lg border border-[var(--app-ink)] bg-[var(--app-ink)] px-5 font-mono text-xs font-semibold text-[var(--app-surface)] shadow-[3px_3px_0_var(--app-accent)] transition-transform hover:-translate-y-0.5"
       >
         {t(data.messages, "hero.primaryCta")}
       </a>
@@ -54,7 +54,7 @@ const features = [
       </a>
     </div>
 
-    <div class="mt-14">
+    <div id="features" class="mt-14 scroll-mt-8">
       <h2 class="font-mono text-xs font-semibold tracking-wider text-[var(--app-muted)] uppercase">
         {t(data.messages, "features.heading")}
       </h2>

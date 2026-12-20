@@ -1,21 +1,24 @@
 import type { APIRoute } from "astro";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { TranslateBatchRequestSchema } from "../../../i18n/schema";
-import { hashSourceText } from "../../../i18n/translator";
+import { getAllMessageKeys, hashSourceText } from "../../../i18n/translator";
 import { translateEntriesBatch } from "../../../lib/ai/translator";
-import { SqlDriverTag } from "../../../lib/db/driver";
-import { upsertI18nEntries } from "../../../lib/db/i18nRepo";
-import { incrementDailyCounter } from "../../../lib/db/rateLimitRepo";
-import { resolveSqlDriver } from "../../../lib/db/runtime";
-import { readJsonWithLimit } from "../../../lib/security/requestGuard";
-import { readServerEnv, resolveWorkersAiConfig } from "../../../lib/server/env";
+import { applyI18nMutations } from "../../../lib/db/i18nRepo";
+import { reserveDailyBudget } from "../../../lib/db/rateLimitRepo";
+import { runDb } from "../../../lib/db/runtime";
+import { PayloadTooLargeError, readJsonWithLimit } from "../../../lib/security/requestGuard";
+import { parseDailyCap, readServerEnv, resolveWorkersAiConfig } from "../../../lib/server/env";
 
 export const POST: APIRoute = async ({ request, locals }) => {
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 12_288);
-  } catch {
-    return Response.json({ error: "Payload too large or invalid JSON" }, { status: 400 });
+  } catch (err) {
+    const status = err instanceof PayloadTooLargeError ? 413 : 400;
+    return Response.json(
+      { error: status === 413 ? "Payload too large" : "Invalid JSON payload" },
+      { status },
+    );
   }
 
   const decoded = Effect.runSync(
@@ -28,6 +31,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
   const body = decoded.right;
+  const keys = Object.keys(body.entries);
+  const knownKeys = new Set(getAllMessageKeys());
+  if (keys.length === 0 || keys.length > 25 || keys.some((k) => !knownKeys.has(k))) {
+    return Response.json({ error: "Invalid translation keys or batch size" }, { status: 400 });
+  }
+
   const env = readServerEnv(locals);
   const workersAi = resolveWorkersAiConfig(env);
   if (!workersAi) {
@@ -37,14 +46,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
     );
   }
 
-  const driver = await resolveSqlDriver(env);
-  const layer = Layer.succeed(SqlDriverTag, driver);
+  const cap = parseDailyCap(env.DAILY_AI_TRANSLATION_CAP);
+  if (cap < 1) {
+    return Response.json({ error: "AI translation budget is misconfigured" }, { status: 503 });
+  }
 
-  const cap = Number(env.DAILY_AI_TRANSLATION_CAP ?? "200");
-  const count = await Effect.runPromise(
-    incrementDailyCounter("ai_translations").pipe(Effect.provide(layer)),
-  );
-  if (Number.isFinite(cap) && count > cap) {
+  const budget = await runDb(locals, reserveDailyBudget("ai_translations", cap));
+  if (!budget.allowed) {
     return Response.json({ error: "Daily AI translation cap reached" }, { status: 429 });
   }
 
@@ -54,7 +62,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
     ),
   );
   if (result._tag === "Left") {
-    return Response.json({ error: result.left.message }, { status: 502 });
+    console.error("Workers AI translation failed", result.left.message);
+    return Response.json({ error: "AI translation failed" }, { status: 502 });
   }
 
   if (body.persist) {
@@ -64,7 +73,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
       value,
       sourceHash: hashSourceText(body.entries[key] ?? value),
     }));
-    await Effect.runPromise(upsertI18nEntries(toSave).pipe(Effect.provide(layer)));
+    await runDb(locals, applyI18nMutations(toSave));
   }
 
   return Response.json({

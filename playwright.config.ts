@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const CHROMIUM_EXECUTABLE = process.env.PLAYWRIGHT_CHROMIUM_PATH;
+const PORT = process.env.E2E_PORT ?? "4321";
+const BASE_URL = process.env.E2E_BASE_URL ?? `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -11,8 +13,18 @@ export default defineConfig({
   expect: {
     timeout: 10_000,
   },
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: `ASTRO_TELEMETRY_DISABLED=1 ./node_modules/.bin/astro dev --host 127.0.0.1 --port ${PORT}`,
+        url: BASE_URL,
+        reuseExistingServer: !process.env.CI,
+        timeout: 120_000,
+      },
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:4321",
+    baseURL: BASE_URL,
+    userAgent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0",
     trace: "on-first-retry",
     ...(CHROMIUM_EXECUTABLE ? { launchOptions: { executablePath: CHROMIUM_EXECUTABLE } } : {}),
   },

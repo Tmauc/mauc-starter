@@ -1,0 +1,28 @@
+---
+import { SITE_CONFIG } from "../config/site";
+import "../styles/global.css";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content={SITE_CONFIG.themeColor} />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body class="flex min-h-dvh flex-col bg-[var(--app-bg)] text-[var(--app-ink)]">
+    <a href="#admin-main" class="skip-link">Skip to main content</a>
+    <main id="admin-main" class="flex-1">
+      <slot />
+    </main>
+  </body>
+</html>

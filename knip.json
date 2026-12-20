@@ -1,13 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["src/pages/**/*.{astro,ts}", "scripts/**/*.mjs", "tests/**/*.{ts,tsx}"],
-  "project": ["src/**/*.{ts,tsx,astro}", "tests/**/*.{ts,tsx}"],
+  "entry": ["src/pages/**/*.{astro,ts}", "scripts/**/*.mjs"],
+  "project": ["src/**/*.{ts,tsx,astro}"],
   "exclude": ["types"],
-  "ignoreDependencies": [
-    "@fontsource-variable/inter",
-    "@fontsource/ibm-plex-mono",
-    "@nanostores/react",
-    "nanostores",
-    "tailwindcss"
-  ]
+  "ignoreDependencies": ["@fontsource-variable/inter", "@fontsource/ibm-plex-mono", "tailwindcss"]
 }

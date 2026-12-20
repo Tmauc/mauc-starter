@@ -1,22 +1,30 @@
 import type { APIRoute } from "astro";
-import { SITE_CONFIG } from "../config/site";
-import { buildAlternateLinks, LOCALES, localizedPath } from "../i18n/registry";
-import type { SiteSubPath } from "../i18n/types";
-import { readServerEnv } from "../lib/server/env";
+import { buildAlternateLinks, LOCALES, localizedPath, SITE_SUB_PATHS } from "../i18n/registry";
+import { normalizeSiteOrigin, readServerEnv } from "../lib/server/env";
 
-const SUB_PATHS: readonly SiteSubPath[] = ["", "legal", "privacy"];
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
 
-export const GET: APIRoute = ({ locals }) => {
-  const origin = (readServerEnv(locals).SITE_URL ?? SITE_CONFIG.defaultSiteUrl).replace(/\/$/, "");
+export const GET: APIRoute = ({ locals, url }) => {
+  const origin = normalizeSiteOrigin(readServerEnv(locals).SITE_URL, url.origin);
   const entries: string[] = [];
 
-  for (const subPath of SUB_PATHS) {
+  for (const subPath of SITE_SUB_PATHS) {
     const alternates = buildAlternateLinks(origin, subPath);
     const altXml = alternates
-      .map((a) => `    <xhtml:link rel="alternate" hreflang="${a.hreflang}" href="${a.href}" />`)
+      .map(
+        (a) =>
+          `    <xhtml:link rel="alternate" hreflang="${escapeXml(a.hreflang)}" href="${escapeXml(a.href)}" />`,
+      )
       .join("\n");
     for (const locale of LOCALES) {
-      const loc = `${origin}${localizedPath(locale, subPath)}`;
+      const loc = escapeXml(`${origin}${localizedPath(locale, subPath)}`);
       entries.push(`  <url>\n    <loc>${loc}</loc>\n${altXml}\n  </url>`);
     }
   }

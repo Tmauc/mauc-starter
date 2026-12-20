@@ -1,34 +1,28 @@
-import type { Locale, LocaleConfig, SiteSubPath } from "./types";
+import { LOCALES, SITE_SUB_PATHS, type Locale, type LocaleConfig, type SiteSubPath } from "./types";
+
+export { LOCALES, SITE_SUB_PATHS };
 
 export const DEFAULT_LOCALE: Locale = "en";
-
-export const LOCALES: readonly Locale[] = ["en", "fr"] as const;
 
 export const LOCALE_CONFIGS: Record<Locale, LocaleConfig> = {
   en: {
     code: "en",
     bcp47: "en-US",
-    nativeLabel: "English",
     shortLabel: "EN",
     englishName: "English",
     pathPrefix: "",
-    legalPath: "/legal",
-    privacyPath: "/privacy",
   },
   fr: {
     code: "fr",
     bcp47: "fr-FR",
-    nativeLabel: "Français",
     shortLabel: "FR",
     englishName: "French",
     pathPrefix: "/fr",
-    legalPath: "/fr/legal",
-    privacyPath: "/fr/privacy",
   },
 };
 
 export function isLocale(value: string | null | undefined): value is Locale {
-  return value === "en" || value === "fr";
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }
 
 export function normalizeLocale(value: string | null | undefined): Locale {
@@ -43,8 +37,17 @@ export function homePath(locale: Locale): string {
 
 export function localizedPath(locale: Locale, subPath: SiteSubPath): string {
   if (subPath === "") return homePath(locale);
-  if (subPath === "legal") return LOCALE_CONFIGS[locale].legalPath;
-  return LOCALE_CONFIGS[locale].privacyPath;
+  const prefix = LOCALE_CONFIGS[locale].pathPrefix;
+  return `${prefix}/${subPath}`;
+}
+
+export function isKnownPublicPath(pathname: string): boolean {
+  for (const locale of LOCALES) {
+    for (const subPath of SITE_SUB_PATHS) {
+      if (localizedPath(locale, subPath) === pathname) return true;
+    }
+  }
+  return false;
 }
 
 export interface AlternateHref {

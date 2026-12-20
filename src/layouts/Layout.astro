@@ -1,12 +1,12 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import LanguageSwitcher from "../components/ui/LanguageSwitcher.astro";
 import { SITE_CONFIG } from "../config/site";
-import { buildAlternateLinks, LOCALE_CONFIGS, localizedPath } from "../i18n/registry";
+import { buildAlternateLinks, LOCALE_CONFIGS, LOCALES, localizedPath } from "../i18n/registry";
 import { t } from "../i18n/translator";
 import type { Locale, MessageDict, SiteSubPath } from "../i18n/types";
 import { buildSiteJsonLd } from "../lib/seo/jsonLd";
 import "../styles/global.css";
-import { LanguageSwitcher } from "../components/ui/LanguageSwitcher";
 
 interface Props {
   locale: Locale;
@@ -23,7 +23,8 @@ const origin = siteUrl.replace(/\/$/, "");
 const canonical = `${origin}${localizedPath(locale, subPath)}`;
 const alternates = buildAlternateLinks(origin, subPath);
 const ogImage = `${origin}/og/${locale}.png`;
-const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
+const jsonLd = buildSiteJsonLd(origin, locale, subPath, title, description);
+const altLocales = LOCALES.filter((c) => c !== locale);
 ---
 
 <!doctype html>
@@ -36,12 +37,22 @@ const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={canonical} />
+    {!noindex && <link rel="canonical" href={canonical} />}
     {
       !noindex &&
         alternates.map((alt) => <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />)
     }
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_CONFIG.name} />
+    <meta property="og:locale" content={LOCALE_CONFIGS[locale].bcp47.replace("-", "_")} />
+    {
+      altLocales.map((alt) => (
+        <meta
+          property="og:locale:alternate"
+          content={LOCALE_CONFIGS[alt].bcp47.replace("-", "_")}
+        />
+      ))
+    }
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
@@ -56,7 +67,7 @@ const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
   <body data-track={noindex ? "0" : "1"} class="flex min-h-dvh flex-col text-[var(--app-ink)]">
     <a href="#main-content" class="skip-link">{t(messages, "a11y.skipToContent")}</a>
 
-    <header class="border-b border-[var(--app-line)] bg-[var(--app-surface)]/90 backdrop-blur-sm">
+    <header class="border-b border-[var(--app-line)] bg-[var(--app-surface)]/95 backdrop-blur-sm">
       <div
         class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6"
       >
@@ -65,8 +76,8 @@ const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
           class="inline-flex min-h-10 items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-[var(--app-ink)]"
         >
           <span aria-hidden="true" class="grid grid-cols-2 gap-0.5">
-            <span class="h-2 w-2 rounded-[2px] bg-[#ff6b35]"></span>
-            <span class="h-2 w-2 rounded-[2px] bg-[#111110]"></span>
+            <span class="h-2 w-2 rounded-[2px] bg-[var(--app-accent)]"></span>
+            <span class="h-2 w-2 rounded-[2px] bg-[var(--app-ink)]"></span>
             <span class="h-2 w-2 rounded-[2px] bg-[#00a95c]"></span>
             <span class="h-2 w-2 rounded-[2px] bg-[#2e4fa8]"></span>
           </span>
@@ -74,14 +85,7 @@ const jsonLd = buildSiteJsonLd(origin, locale, subPath, description);
         </a>
 
         <nav aria-label="Primary" class="flex items-center gap-3">
-          <a
-            href="/admin"
-            class="inline-flex min-h-10 items-center rounded-lg px-2.5 font-mono text-xs text-[var(--app-muted)] transition-colors hover:text-[var(--app-ink)]"
-          >
-            {t(messages, "nav.admin")}
-          </a>
           <LanguageSwitcher
-            client:idle
             locale={locale}
             subPath={subPath}
             ariaLabel={t(messages, "nav.languageLabel")}

@@ -1,24 +1,11 @@
 ---
 import { AdminLoginForm } from "../../components/admin/AdminLoginForm";
 import { SITE_CONFIG } from "../../config/site";
-import { getStaticMessages } from "../../i18n/translator";
-import Layout from "../../layouts/Layout.astro";
-import { readServerEnv } from "../../lib/server/env";
-
-const env = readServerEnv(Astro.locals);
-const messages = getStaticMessages("en");
+import AdminLayout from "../../layouts/AdminLayout.astro";
 ---
 
-<Layout
-  locale="en"
-  messages={messages}
-  title={`Admin Sign In · ${SITE_CONFIG.name}`}
-  description="Admin sign in"
-  siteUrl={env.SITE_URL ?? SITE_CONFIG.defaultSiteUrl}
-  subPath=""
-  noindex={true}
->
-  <div class="flex min-h-[70dvh] items-center justify-center px-4 py-12">
+<AdminLayout title={`Admin Sign In · ${SITE_CONFIG.name}`}>
+  <div class="flex min-h-[75dvh] items-center justify-center px-4 py-12">
     <AdminLoginForm client:load />
   </div>
-</Layout>
+</AdminLayout>

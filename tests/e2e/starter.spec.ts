@@ -23,9 +23,16 @@ test.describe("mauc-starter E2E, i18n, security & WCAG 2.2 AA", () => {
     });
   }
 
-  test("redirects /en to / with 301, serves sitemap.xml, and gates /admin", async ({ request }) => {
+  test("blocks /en open redirects, serves sitemap.xml & robots.txt, and gates /admin", async ({
+    request,
+  }) => {
     const enRes = await request.get("/en", { maxRedirects: 0 });
     expect(enRes.status()).toBe(301);
+
+    const openRedirect = await request.get("/en//outside.example/evil", { maxRedirects: 0 });
+    expect(openRedirect.status()).toBe(301);
+    const loc = openRedirect.headers().location ?? "";
+    expect(new URL(loc).hostname).toBe("127.0.0.1");
 
     const sitemap = await request.get("/sitemap.xml");
     expect(sitemap.status()).toBe(200);
@@ -33,12 +40,40 @@ test.describe("mauc-starter E2E, i18n, security & WCAG 2.2 AA", () => {
     expect(xml).toContain('hreflang="fr"');
     expect(xml).toContain('hreflang="x-default"');
 
+    const robots = await request.get("/robots.txt");
+    expect(robots.status()).toBe(200);
+    expect(await robots.text()).toContain("Sitemap:");
+
+    const notFound = await request.get("/does-not-exist");
+    expect(notFound.status()).toBe(404);
+
     const adminPage = await request.get("/admin", { maxRedirects: 0 });
     expect(adminPage.status()).toBe(302);
     expect(adminPage.headers().location).toContain("/admin/login");
 
     const adminApi = await request.get("/api/admin/i18n", { maxRedirects: 0 });
     expect(adminApi.status()).toBe(401);
+  });
+
+  test("switches FR -> EN cleanly via ?lang= without redirect loop even with Accept-Language: fr", async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      baseURL,
+      locale: "fr-FR",
+      userAgent:
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0",
+    });
+    const page = await context.newPage();
+    await page.goto("/", { waitUntil: "networkidle" });
+    expect(new URL(page.url()).pathname).toBe("/fr/");
+
+    await page.getByRole("link", { name: "EN", exact: true }).click();
+    await page.waitForURL((u) => u.pathname === "/");
+    expect(new URL(page.url()).pathname).toBe("/");
+    expect(await page.locator("html").getAttribute("lang")).toBe("en-US");
+    await context.close();
   });
 
   test("renders /admin/login with 0 WCAG 2.2 AA violations", async ({ page }) => {

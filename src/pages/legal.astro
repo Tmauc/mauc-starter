@@ -2,7 +2,7 @@
 import LegalPage from "../components/LegalPage.astro";
 import { loadPublicPageData } from "../lib/server/pageData";
 
-const data = await loadPublicPageData(Astro.locals, "en");
+const data = await loadPublicPageData(Astro.locals, "en", Astro.url);
 ---
 
 <LegalPage data={data} kind="legal" />

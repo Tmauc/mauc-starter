@@ -20,6 +20,7 @@ const NAMESPACE_COLORS: Record<string, string> = {
   meta: "#52524d",
   nav: "#52524d",
   footer: "#52524d",
+  error: "#9b1c1c",
   a11y: "#52524d",
 };
 
@@ -72,10 +73,11 @@ export function patchRowCell(
   key: string,
   locale: Locale,
   value: string,
+  overridden = true,
 ): AdminI18nRow[] {
   return rows.map((row) =>
     row.key === key
-      ? { ...row, values: { ...row.values, [locale]: { value, stale: false, overridden: true } } }
+      ? { ...row, values: { ...row.values, [locale]: { value, stale: false, overridden } } }
       : row,
   );
 }

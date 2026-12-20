@@ -16,7 +16,7 @@ export interface AnalyticsBucket {
 
 export interface AnalyticsSummary {
   readonly totalViews: number;
-  readonly uniqueVisitors: number;
+  readonly dailyUniqueSum: number;
   readonly byDay: readonly {
     readonly day: string;
     readonly views: number;
@@ -59,7 +59,8 @@ export function getAnalyticsSummary(
 ): Effect.Effect<AnalyticsSummary, DbError, SqlDriverTag> {
   return Effect.gen(function* () {
     const driver = yield* SqlDriverTag;
-    const sinceDay = isoDayOffset(Math.max(1, Math.min(90, days)));
+    const clampedDays = Math.max(1, Math.min(90, days));
+    const sinceDay = isoDayOffset(clampedDays - 1);
 
     const totals = yield* driver.query(
       `SELECT COUNT(*) AS views, COUNT(DISTINCT day || ':' || visitor_hash) AS uniques
@@ -99,7 +100,7 @@ export function getAnalyticsSummary(
 
     return {
       totalViews: Number(totals[0]?.views ?? 0),
-      uniqueVisitors: Number(totals[0]?.uniques ?? 0),
+      dailyUniqueSum: Number(totals[0]?.uniques ?? 0),
       byDay: byDayRows.map((r) => ({
         day: String(r.day ?? ""),
         views: Number(r.views ?? 0),
@@ -113,10 +114,17 @@ export function getAnalyticsSummary(
   });
 }
 
-export function purgeExpiredRateLimits(): Effect.Effect<void, DbError, SqlDriverTag> {
+export function purgeExpiredTelemetry(
+  retentionDays = 90,
+): Effect.Effect<void, DbError, SqlDriverTag> {
   return Effect.gen(function* () {
     const driver = yield* SqlDriverTag;
+    const cutoffDay = isoDayOffset(retentionDays);
     const cutoffMs = Date.now() - 86_400_000;
-    yield* driver.execute("DELETE FROM rate_limit_hits WHERE hit_at < ?", [cutoffMs]);
+    yield* driver.batch([
+      { sql: "DELETE FROM rate_limit_hits WHERE hit_at < ?", params: [cutoffMs] },
+      { sql: "DELETE FROM analytics_events WHERE day < ?", params: [cutoffDay] },
+      { sql: "DELETE FROM daily_counters WHERE day < ?", params: [cutoffDay] },
+    ]);
   });
 }

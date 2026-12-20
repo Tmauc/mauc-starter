@@ -2,7 +2,7 @@
 import HomePage from "../../components/HomePage.astro";
 import { loadPublicPageData } from "../../lib/server/pageData";
 
-const data = await loadPublicPageData(Astro.locals, "fr");
+const data = await loadPublicPageData(Astro.locals, "fr", Astro.url);
 ---
 
 <HomePage data={data} />

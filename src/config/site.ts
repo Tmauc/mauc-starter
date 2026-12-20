@@ -4,9 +4,9 @@ export interface SiteConfig {
   readonly defaultSiteUrl: string;
   readonly authorName: string;
   readonly contactEmail: string;
-  readonly githubUrl: string;
   readonly themeColor: string;
   readonly cookiePrefix: string;
+  readonly hstsIncludeSubdomains: boolean;
 }
 
 /**
@@ -19,7 +19,7 @@ export const SITE_CONFIG: SiteConfig = {
   defaultSiteUrl: "https://example.com",
   authorName: "Your Name",
   contactEmail: "hello@example.com",
-  githubUrl: "https://github.com/Tmauc/mauc-starter",
   themeColor: "#f8f8f6",
   cookiePrefix: "mauc_starter",
+  hstsIncludeSubdomains: false,
 };

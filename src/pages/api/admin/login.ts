@@ -1,13 +1,13 @@
 import type { APIRoute } from "astro";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { buildAdminSetCookie } from "../../../lib/auth/adminAuth";
 import { signSessionToken, verifyPasswordPbkdf2 } from "../../../lib/auth/crypto";
-import { SqlDriverTag } from "../../../lib/db/driver";
 import { checkSlidingRateLimit } from "../../../lib/db/rateLimitRepo";
-import { resolveSqlDriver } from "../../../lib/db/runtime";
+import { runDb } from "../../../lib/db/runtime";
 import {
   extractTrustedIp,
   hashDailyIdentifier,
+  PayloadTooLargeError,
   readJsonWithLimit,
 } from "../../../lib/security/requestGuard";
 import { readServerEnv } from "../../../lib/server/env";
@@ -18,15 +18,19 @@ const LoginSchema = Schema.Struct({
 
 export const POST: APIRoute = async ({ request, locals, url, clientAddress }) => {
   const env = readServerEnv(locals);
-  if (!env.ADMIN_PASSWORD_HASH || !env.ADMIN_SESSION_SECRET) {
+  if (!env.ADMIN_PASSWORD_HASH || !env.ADMIN_SESSION_SECRET || !env.RATE_LIMIT_SECRET) {
     return Response.json({ error: "Service unavailable" }, { status: 503 });
   }
 
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 1024);
-  } catch {
-    return Response.json({ error: "Invalid request" }, { status: 400 });
+  } catch (err) {
+    const status = err instanceof PayloadTooLargeError ? 413 : 400;
+    return Response.json(
+      { error: status === 413 ? "Payload too large" : "Invalid request" },
+      { status },
+    );
   }
 
   const decoded = Effect.runSync(
@@ -36,18 +40,17 @@ export const POST: APIRoute = async ({ request, locals, url, clientAddress }) =>
     return Response.json({ error: "Invalid credentials format" }, { status: 400 });
   }
 
-  const driver = await resolveSqlDriver(env);
-  const layer = Layer.succeed(SqlDriverTag, driver);
   const rawIp = extractTrustedIp(request, clientAddress, import.meta.env.DEV);
-  const ipHash = await hashDailyIdentifier(rawIp, env.RATE_LIMIT_SECRET ?? "");
+  const ipHash = await hashDailyIdentifier(rawIp, env.RATE_LIMIT_SECRET);
 
-  const rl = await Effect.runPromise(
+  const rl = await runDb(
+    locals,
     checkSlidingRateLimit({
       bucket: "admin_login",
       ipHash,
       windowMs: 900_000,
       maxHits: 5,
-    }).pipe(Effect.provide(layer)),
+    }),
   );
   if (!rl.allowed) {
     return Response.json(

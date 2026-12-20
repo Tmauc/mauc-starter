@@ -9,13 +9,11 @@ function toBase64Url(bytes) {
 }
 
 const rl = readline.createInterface({ input, output });
-const passphrase = (
-  process.argv[2] ?? (await rl.question("Admin passphrase (min 14 chars): "))
-).trim();
+const passphrase = await rl.question("Admin passphrase (14 to 160 chars): ");
 rl.close();
 
-if (passphrase.length < 14) {
-  console.error("Passphrase must be at least 14 characters.");
+if (passphrase.length < 14 || passphrase.length > 160) {
+  console.error("Passphrase must be between 14 and 160 characters.");
   process.exit(1);
 }
 

@@ -24,7 +24,7 @@ interface I18nControlsBarProps {
 
 function pillClass(active: boolean): string {
   const colors = active
-    ? "border-[#111110] bg-[#111110] text-white"
+    ? "border-[var(--app-ink)] bg-[var(--app-ink)] text-[var(--app-surface)]"
     : "border-[var(--app-line)] bg-[var(--app-bg)] text-[var(--app-muted)] hover:text-[var(--app-ink)]";
   return `min-h-8 cursor-pointer rounded-full border px-3 font-mono text-[11px] transition-colors ${colors}`;
 }
@@ -36,12 +36,13 @@ export function I18nControlsBar(props: I18nControlsBarProps) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <input
             type="search"
+            aria-label="Search translation keys and copy"
             value={props.filter}
             onChange={(e) => {
               props.onFilter(e.target.value);
             }}
             placeholder="Search key or copy (e.g. hero., privacy.)..."
-            className="min-h-10 w-full max-w-sm rounded-lg border border-[var(--app-line-strong)] bg-[var(--app-bg)] px-3 text-xs focus:border-[var(--app-ink)] focus:outline-none"
+            className="min-h-10 w-full max-w-sm rounded-lg border border-[var(--app-line-strong)] bg-[var(--app-bg)] px-3 text-xs focus:border-[var(--app-ink)]"
           />
           {props.staleCount > 0 ? (
             <button
@@ -50,8 +51,8 @@ export function I18nControlsBar(props: I18nControlsBarProps) {
               onClick={props.onToggleStale}
               className={`min-h-10 cursor-pointer rounded-lg border px-3 font-mono text-xs ${
                 props.staleOnly
-                  ? "border-[#9b1c1c] bg-[#9b1c1c] text-white"
-                  : "border-[var(--app-line-strong)] bg-[var(--app-surface)] text-[#9b1c1c]"
+                  ? "border-[var(--color-app-danger)] bg-[var(--color-app-danger)] text-white"
+                  : "border-[var(--app-line-strong)] bg-[var(--app-surface)] text-[var(--color-app-danger)]"
               }`}
             >
               Stale ({props.staleCount})
@@ -76,7 +77,7 @@ export function I18nControlsBar(props: I18nControlsBarProps) {
                   }}
                   className={`min-h-9 cursor-pointer rounded-md px-2.5 font-mono text-xs font-medium uppercase transition-colors ${
                     props.targetLocale === loc
-                      ? "bg-[#111110] text-white"
+                      ? "bg-[var(--app-ink)] text-white"
                       : "text-[var(--app-muted)] hover:text-[var(--app-ink)]"
                   }`}
                 >
@@ -90,7 +91,7 @@ export function I18nControlsBar(props: I18nControlsBarProps) {
               type="button"
               disabled={props.busyKey !== null || props.batchCount === 0}
               onClick={props.onTranslateBatch}
-              className="min-h-10 cursor-pointer rounded-[6px] border border-[#111110] bg-[#111110] px-3.5 font-mono text-xs font-semibold text-white shadow-[3px_3px_0_#ff6b35] transition-transform hover:-translate-y-0.5 disabled:opacity-45"
+              className="min-h-10 cursor-pointer rounded-[6px] border border-[var(--app-ink)] bg-[var(--app-ink)] px-3.5 font-mono text-xs font-semibold text-white shadow-[3px_3px_0_var(--app-accent)] transition-transform hover:-translate-y-0.5 disabled:opacity-45"
             >
               {props.busyKey === "__batch__"
                 ? "Translating..."
@@ -120,18 +121,21 @@ export function I18nControlsBar(props: I18nControlsBarProps) {
         ))}
       </div>
 
-      {props.status ? (
-        <p
-          role="status"
-          className={`rounded-lg px-3 py-2 font-mono text-xs ${
-            props.status.error
-              ? "border border-[#f8b4b4] bg-[#fde8e8] text-[#9b1c1c]"
-              : "border border-[var(--app-line)] bg-[var(--app-bg)] text-[var(--app-ink)]"
-          }`}
-        >
-          {props.status.text}
-        </p>
-      ) : null}
+      <p
+        role="status"
+        aria-live="polite"
+        className={
+          props.status
+            ? `rounded-lg px-3 py-2 font-mono text-xs ${
+                props.status.error
+                  ? "border border-[#f8b4b4] bg-[var(--color-app-danger-bg)] text-[var(--color-app-danger)]"
+                  : "border border-[var(--app-line)] bg-[var(--app-bg)] text-[var(--app-ink)]"
+              }`
+            : "sr-only"
+        }
+      >
+        {props.status?.text ?? ""}
+      </p>
     </div>
   );
 }

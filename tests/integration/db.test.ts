@@ -1,19 +1,21 @@
 import { Effect, Layer } from "effect";
 import { afterEach, describe, expect, it } from "vitest";
+import { hashSourceText } from "../../src/i18n/translator";
 import {
   getAnalyticsSummary,
-  purgeExpiredRateLimits,
+  purgeExpiredTelemetry,
   recordPageView,
 } from "../../src/lib/db/analyticsRepo";
 import { SqlDriverTag } from "../../src/lib/db/driver";
 import {
+  applyI18nMutations,
+  buildAdminI18nRows,
   getI18nOverridesMap,
   listAllI18nOverrides,
-  upsertI18nEntries,
 } from "../../src/lib/db/i18nRepo";
 import { createNodeSqliteDriver } from "../../src/lib/db/nodeSqliteDriver";
-import { checkSlidingRateLimit, incrementDailyCounter } from "../../src/lib/db/rateLimitRepo";
-import { ensureDatabaseReady } from "../../src/lib/db/runtime";
+import { checkSlidingRateLimit, reserveDailyBudget } from "../../src/lib/db/rateLimitRepo";
+import { ensureLocalSchema } from "../../src/lib/db/runtime";
 
 let cleanup: (() => void) | null = null;
 
@@ -23,27 +25,60 @@ afterEach(() => {
 });
 
 describe("Zero-mock real SQLite integration", () => {
-  it("persists i18n overrides, cookieless analytics, rate limits, and daily counters", async () => {
+  it("persists i18n overrides atomically, computes effective EN stale state, and resets overrides", async () => {
     const sqlite = await createNodeSqliteDriver(":memory:");
     cleanup = sqlite.close;
     const layer = Layer.succeed(SqlDriverTag, sqlite.driver);
 
-    await Effect.runPromise(ensureDatabaseReady(sqlite.driver));
+    await Effect.runPromise(ensureLocalSchema(sqlite.driver));
+
+    const customEn = "New English headline";
+    const customEnHash = hashSourceText(customEn);
 
     await Effect.runPromise(
-      upsertI18nEntries([
-        { key: "hero.title", locale: "fr", value: "Bonjour le monde", sourceHash: "abcd1234" },
+      applyI18nMutations([
+        { key: "hero.title", locale: "en", value: customEn, sourceHash: customEnHash },
+        { key: "hero.title", locale: "fr", value: "Nouveau titre FR", sourceHash: customEnHash },
       ]).pipe(Effect.provide(layer)),
     );
 
-    const frMap = await Effect.runPromise(getI18nOverridesMap("fr").pipe(Effect.provide(layer)));
-    expect(frMap.get("hero.title")).toBe("Bonjour le monde");
+    const overrides = await Effect.runPromise(listAllI18nOverrides().pipe(Effect.provide(layer)));
+    const rows = buildAdminI18nRows(overrides);
+    const heroRow = rows.find((r) => r.key === "hero.title");
+    expect(heroRow?.values.en?.value).toBe(customEn);
+    expect(heroRow?.values.fr?.value).toBe("Nouveau titre FR");
+    expect(heroRow?.values.fr?.stale).toBe(false);
 
-    const allOverrides = await Effect.runPromise(
-      listAllI18nOverrides().pipe(Effect.provide(layer)),
+    // Updating EN again marks FR stale
+    await Effect.runPromise(
+      applyI18nMutations([
+        {
+          key: "hero.title",
+          locale: "en",
+          value: "Updated EN v2",
+          sourceHash: hashSourceText("Updated EN v2"),
+        },
+      ]).pipe(Effect.provide(layer)),
     );
-    expect(allOverrides).toHaveLength(1);
-    expect(allOverrides[0]?.sourceHash).toBe("abcd1234");
+    const rowsAfterEnEdit = buildAdminI18nRows(
+      await Effect.runPromise(listAllI18nOverrides().pipe(Effect.provide(layer))),
+    );
+    expect(rowsAfterEnEdit.find((r) => r.key === "hero.title")?.values.fr?.stale).toBe(true);
+
+    // Resetting FR removes override cleanly
+    await Effect.runPromise(
+      applyI18nMutations([], [{ key: "hero.title", locale: "fr" }]).pipe(Effect.provide(layer)),
+    );
+    const frMap = await Effect.runPromise(getI18nOverridesMap("fr").pipe(Effect.provide(layer)));
+    expect(frMap.has("hero.title")).toBe(false);
+  });
+
+  it("enforces atomic rate limits, daily budget reservation, and telemetry analytics", async () => {
+    const sqlite = await createNodeSqliteDriver(":memory:");
+    cleanup = sqlite.close;
+    const layer = Layer.succeed(SqlDriverTag, sqlite.driver);
+
+    await Effect.runPromise(ensureLocalSchema(sqlite.driver));
 
     await Effect.runPromise(
       Effect.gen(function* () {
@@ -66,7 +101,7 @@ describe("Zero-mock real SQLite integration", () => {
 
     const summary = await Effect.runPromise(getAnalyticsSummary(30).pipe(Effect.provide(layer)));
     expect(summary.totalViews).toBe(2);
-    expect(summary.uniqueVisitors).toBe(2);
+    expect(summary.dailyUniqueSum).toBe(2);
     expect(summary.topReferrers.map((r) => r.label)).toContain("github.com");
 
     const hit1 = await Effect.runPromise(
@@ -98,15 +133,19 @@ describe("Zero-mock real SQLite integration", () => {
     expect(hit3.allowed).toBe(false);
     expect(hit3.retryAfterSec).toBeGreaterThan(0);
 
-    const count1 = await Effect.runPromise(
-      incrementDailyCounter("ai_translations").pipe(Effect.provide(layer)),
+    const b1 = await Effect.runPromise(
+      reserveDailyBudget("ai_translations", 2).pipe(Effect.provide(layer)),
     );
-    const count2 = await Effect.runPromise(
-      incrementDailyCounter("ai_translations").pipe(Effect.provide(layer)),
+    const b2 = await Effect.runPromise(
+      reserveDailyBudget("ai_translations", 2).pipe(Effect.provide(layer)),
     );
-    expect(count1).toBe(1);
-    expect(count2).toBe(2);
+    const b3 = await Effect.runPromise(
+      reserveDailyBudget("ai_translations", 2).pipe(Effect.provide(layer)),
+    );
+    expect(b1).toEqual({ allowed: true, count: 1 });
+    expect(b2).toEqual({ allowed: true, count: 2 });
+    expect(b3).toEqual({ allowed: false, count: 2 });
 
-    await Effect.runPromise(purgeExpiredRateLimits().pipe(Effect.provide(layer)));
+    await Effect.runPromise(purgeExpiredTelemetry(90).pipe(Effect.provide(layer)));
   });
 });

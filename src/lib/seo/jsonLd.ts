@@ -6,6 +6,7 @@ export function buildSiteJsonLd(
   siteUrl: string,
   locale: Locale,
   subPath: SiteSubPath,
+  pageTitle: string,
   description: string,
 ): Record<string, unknown> {
   const origin = siteUrl.replace(/\/$/, "");
@@ -25,7 +26,7 @@ export function buildSiteJsonLd(
         "@type": "WebPage",
         "@id": `${canonical}#webpage`,
         url: canonical,
-        name: SITE_CONFIG.name,
+        name: pageTitle,
         description,
         inLanguage: LOCALE_CONFIGS[locale].bcp47,
         isPartOf: { "@id": `${origin}/#website` },

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { DbError, type SqlDriver, type SqlParam, type SqlRow } from "./driver";
+import { DbError, type SqlDriver, type SqlParam, type SqlRow, type SqlStatement } from "./driver";
 
 interface NodeSqliteStatement {
   all: (...params: SqlParam[]) => Record<string, unknown>[];
@@ -60,6 +60,23 @@ export async function createNodeSqliteDriver(filename: string): Promise<{
           db.prepare(sql).run(...params);
         },
         catch: (cause) => new DbError({ message: "SQLite execute failed", cause }),
+      }),
+    batch: (statements: readonly SqlStatement[]) =>
+      Effect.try({
+        try: () => {
+          if (statements.length === 0) return;
+          db.exec("BEGIN IMMEDIATE");
+          try {
+            for (const stmt of statements) {
+              db.prepare(stmt.sql).run(...(stmt.params ?? []));
+            }
+            db.exec("COMMIT");
+          } catch (err) {
+            db.exec("ROLLBACK");
+            throw err;
+          }
+        },
+        catch: (cause) => new DbError({ message: "SQLite batch failed", cause }),
       }),
     execScript: (script: string) =>
       Effect.try({
