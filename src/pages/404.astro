@@ -5,7 +5,7 @@ import { t } from "../i18n/translator";
 import { loadPublicPageData } from "../lib/server/pageData";
 
 const isFrench = Astro.url.pathname === "/fr" || Astro.url.pathname.startsWith("/fr/");
-const data = await loadPublicPageData(Astro.locals, isFrench ? "fr" : "en", Astro.url);
+const data = await loadPublicPageData(isFrench ? "fr" : "en", Astro.url);
 ---
 
 <Layout

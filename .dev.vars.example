@@ -1,6 +1,6 @@
-# Cloudflare Wrangler local development secrets (never commit .dev.vars)
+# Cloudflare local development secrets (never commit .dev.vars)
 # Copy to .dev.vars and run `pnpm run admin:hash` to generate PBKDF2 hash and secret.
-# Wrangler parses .dev.vars without $ expansion so PBKDF2 hashes remain intact.
+# The Cloudflare Vite plugin parses .dev.vars without $ expansion so PBKDF2 hashes remain intact.
 ADMIN_PASSWORD_HASH=
 ADMIN_SESSION_SECRET=dev-session-secret-change-me-32bytes
 ADMIN_SESSION_VERSION=1

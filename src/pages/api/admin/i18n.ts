@@ -27,12 +27,12 @@ const DeleteEntrySchema = Schema.Struct({
   locale: LocaleSchema,
 });
 
-export const GET: APIRoute = async ({ locals }) => {
-  const overrides = await runDb(locals, listAllI18nOverrides());
+export const GET: APIRoute = async () => {
+  const overrides = await runDb(listAllI18nOverrides());
   return Response.json({ locales: LOCALES, rows: buildAdminI18nRows(overrides) });
 };
 
-export const POST: APIRoute = async ({ request, locals }) => {
+export const POST: APIRoute = async ({ request }) => {
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 32_768);
@@ -61,7 +61,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
   );
 
   const saved = await runDb(
-    locals,
     Effect.gen(function* () {
       const existing = yield* listAllI18nOverrides();
       const existingEn = new Map(
@@ -92,7 +91,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   return Response.json({ ok: true, saved });
 };
 
-export const DELETE: APIRoute = async ({ request, locals }) => {
+export const DELETE: APIRoute = async ({ request }) => {
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 1024);
@@ -111,6 +110,6 @@ export const DELETE: APIRoute = async ({ request, locals }) => {
   }
   const { key, locale } = decoded.right;
   const staticVal = getStaticMessages(locale)[key] ?? "";
-  await runDb(locals, applyI18nMutations([], [{ key, locale }]));
+  await runDb(applyI18nMutations([], [{ key, locale }]));
   return Response.json({ ok: true, value: staticVal });
 };

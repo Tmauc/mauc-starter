@@ -11,6 +11,7 @@ export default [
       "dist/**",
       ".astro/**",
       ".wrangler/**",
+      ".cloudflare/**",
       "node_modules/**",
       "coverage/**",
       "playwright-report/**",

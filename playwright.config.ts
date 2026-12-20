@@ -16,7 +16,7 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `ASTRO_TELEMETRY_DISABLED=1 ./node_modules/.bin/astro dev --host 127.0.0.1 --port ${PORT}`,
+        command: `ASTRO_TELEMETRY_DISABLED=1 ./node_modules/.bin/astro dev --ignore-lock --host 127.0.0.1 --port ${PORT}`,
         url: BASE_URL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

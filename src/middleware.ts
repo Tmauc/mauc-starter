@@ -86,18 +86,17 @@ function maybeRedirectLocale(request: Request, url: URL, isHttps: boolean): Resp
 async function checkAdminGate(
   request: Request,
   url: URL,
-  locals: App.Locals,
   flags: SecFlags,
 ): Promise<Response | null> {
   if (!flags.isAdmin || PUBLIC_ADMIN_PATHS.has(url.pathname)) return null;
-  const authed = await isAdminAuthenticated(request, readServerEnv(locals), flags.isHttps);
+  const authed = await isAdminAuthenticated(request, readServerEnv(), flags.isHttps);
   if (authed) return null;
   if (flags.isApi) return Response.json({ error: "Unauthorized" }, { status: 401 });
   return Response.redirect(buildSafeSameOriginUrl(url.origin, "/admin/login", ""), 302);
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const { request, url, locals } = context;
+  const { request, url } = context;
   const isAdminPath =
     url.pathname === "/admin" ||
     url.pathname.startsWith("/admin/") ||
@@ -118,7 +117,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const adminDeny = await checkAdminGate(request, url, locals, flags);
+  const adminDeny = await checkAdminGate(request, url, flags);
   if (adminDeny) return finalizeResponse(adminDeny, flags);
 
   try {

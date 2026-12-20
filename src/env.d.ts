@@ -1,13 +1,5 @@
 /// <reference types="astro/client" />
 
-declare namespace App {
-  interface Locals {
-    runtime?: {
-      env?: Record<string, unknown>;
-      cf?: Record<string, unknown>;
-      ctx?: {
-        waitUntil: (promise: Promise<unknown>) => void;
-      };
-    };
-  }
+declare module "cloudflare:workers" {
+  export const env: Record<string, unknown>;
 }

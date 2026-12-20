@@ -30,7 +30,9 @@ const bits = await crypto.subtle.deriveBits(
 const hash = `pbkdf2_sha256$${PBKDF2_ITERATIONS}$${toBase64Url(salt)}$${toBase64Url(new Uint8Array(bits))}`;
 const sessionSecret = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 
-console.log("\nAdd these to .dev.vars (local) or Wrangler secrets (prod):\n");
+console.log(
+  "\nAdd these to .dev.vars (local) or Worker secrets (prod, `cf workers secrets update`):\n",
+);
 console.log(`ADMIN_PASSWORD_HASH=${hash}`);
 console.log(`ADMIN_SESSION_SECRET=${sessionSecret}`);
 console.log(`ADMIN_SESSION_VERSION=1\n`);

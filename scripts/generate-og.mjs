@@ -9,13 +9,13 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 const CARDS = [
   {
     locale: "en",
-    eyebrow: "ASTRO 5 · EFFECT-TS · CLOUDFLARE EDGE",
+    eyebrow: "ASTRO 7 · EFFECT-TS · CLOUDFLARE EDGE",
     title: SITE_CONFIG.name,
     subtitle: "Hardened SSR starter with D1, i18n, WCAG 2.2 AA and zero-mock tests",
   },
   {
     locale: "fr",
-    eyebrow: "ASTRO 5 · EFFECT-TS · CLOUDFLARE EDGE",
+    eyebrow: "ASTRO 7 · EFFECT-TS · CLOUDFLARE EDGE",
     title: SITE_CONFIG.name,
     subtitle: "Starter SSR durci avec D1, i18n, WCAG 2.2 AA et tests zero-mock",
   },
@@ -38,7 +38,7 @@ for (const card of CARDS) {
     <text x="108" y="218" font-family="ui-monospace, monospace" font-size="18" fill="#52524d">${escapeXml(card.eyebrow)}</text>
     <text x="108" y="308" font-family="ui-sans-serif, system-ui, sans-serif" font-size="60" font-weight="700" fill="#111110">${escapeXml(card.title)}</text>
     <text x="108" y="376" font-family="ui-sans-serif, system-ui, sans-serif" font-size="26" fill="#52524d">${escapeXml(card.subtitle)}</text>
-    <text x="108" y="510" font-family="ui-monospace, monospace" font-size="18" fill="#52524d">Astro 5 · React 19 · Effect-TS · Cloudflare D1 · Zero-Mock · WCAG 2.2 AA</text>
+    <text x="108" y="510" font-family="ui-monospace, monospace" font-size="18" fill="#52524d">Astro 7 · React 19 · Effect-TS · Cloudflare D1 · Zero-Mock · WCAG 2.2 AA</text>
   </svg>`;
 
   await sharp(Buffer.from(svg))

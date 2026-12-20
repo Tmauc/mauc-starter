@@ -13,11 +13,10 @@ export interface PublicPageData {
 }
 
 export async function loadPublicPageData(
-  locals: App.Locals | undefined,
   locale: Locale,
   requestUrl?: URL,
 ): Promise<PublicPageData> {
-  const env = readServerEnv(locals);
+  const env = readServerEnv();
   let overrides = new Map<string, string>();
   try {
     const driver = await resolveSqlDriver(env);

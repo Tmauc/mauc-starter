@@ -27,7 +27,7 @@ function extractHost(rawUrl: string | undefined): string {
   }
 }
 
-export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
+export const POST: APIRoute = async ({ request, clientAddress }) => {
   let raw: unknown;
   try {
     raw = await readJsonWithLimit(request, 1024);
@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
   const body = decoded.right;
   if (!isKnownPublicPath(body.path)) return new Response(null, { status: 204 });
 
-  const env = readServerEnv(locals);
+  const env = readServerEnv();
   if (!env.RATE_LIMIT_SECRET) {
     console.warn("RATE_LIMIT_SECRET is not set; skipping analytics event");
     return new Response(null, { status: 204 });
@@ -58,7 +58,6 @@ export const POST: APIRoute = async ({ request, locals, clientAddress }) => {
 
   try {
     await runDb(
-      locals,
       Effect.gen(function* () {
         const rl = yield* checkSlidingRateLimit({
           bucket: "analytics",

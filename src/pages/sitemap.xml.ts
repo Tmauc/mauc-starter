@@ -11,8 +11,8 @@ function escapeXml(value: string): string {
     .replace(/'/g, "&apos;");
 }
 
-export const GET: APIRoute = ({ locals, url }) => {
-  const origin = normalizeSiteOrigin(readServerEnv(locals).SITE_URL, url.origin);
+export const GET: APIRoute = ({ url }) => {
+  const origin = normalizeSiteOrigin(readServerEnv().SITE_URL, url.origin);
   const entries: string[] = [];
 
   for (const subPath of SITE_SUB_PATHS) {
