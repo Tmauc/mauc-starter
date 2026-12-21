@@ -30,6 +30,7 @@ export default defineWorkflow('ci', {
       'nodejs.org',
       'cdn.playwright.dev',
       'playwright.download.prss.microsoft.com',
+      'storage.googleapis.com',
     ],
     steps: [
       setup.pnpm(),

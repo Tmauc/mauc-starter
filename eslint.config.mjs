@@ -10,6 +10,7 @@ export default [
     ignores: [
       "dist/**",
       ".astro/**",
+      ".source/**",
       ".wrangler/**",
       ".cloudflare/**",
       "node_modules/**",
