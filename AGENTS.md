@@ -28,3 +28,9 @@ Every contributor and coding agent working in this repository MUST follow these 
 
 - **Human copy**: never use em-dashes, en-dashes, or semicolons in user-facing copy.
 - **Local first**: always run `pnpm run check:ci`, `pnpm run build`, and `pnpm run test:e2e` locally before pushing or deploying. Never deploy to production without explicit confirmation.
+
+## 5. TanStack Source (CI & Vault)
+
+- **TypeScript CI**: workflows live in `.source/workflows/*.ts` with `ci/gate` required on `main`. Validate changes with `src ci plan` and reproduce failed jobs locally with `src ci run --repro <run>/<job> --docker`.
+- **Encrypted Vault**: pull local env files with `src vault pull` and update them with `src vault put` (never commit `.env*` or `.dev.vars`).
+- **Scope**: keep `src` usage scoped to this repository without modifying global agent configs.

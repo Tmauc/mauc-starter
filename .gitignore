@@ -4,6 +4,7 @@ dist/
 .wrangler/
 .cloudflare/
 .data/
+.cache/
 coverage/
 playwright-report/
 test-results/
