@@ -1,3 +1,4 @@
+import type { APIContext } from "astro";
 import { defineMiddleware } from "astro:middleware";
 import { detectPreferredLocale, LOCALE_COOKIE_NAME, readCookieValue } from "./i18n/detect";
 import { DEFAULT_LOCALE, homePath, isLocale, localizedPath } from "./i18n/registry";
@@ -83,12 +84,14 @@ function maybeRedirectLocale(request: Request, url: URL, isHttps: boolean): Resp
   });
 }
 
+const isAdminRoute = (path: string) =>
+  path === "/admin" || path.startsWith("/admin/") || path.startsWith("/api/admin/");
+
 async function checkAdminGate(
-  request: Request,
-  url: URL,
+  { request, url, routePattern }: APIContext,
   flags: SecFlags,
 ): Promise<Response | null> {
-  if (!flags.isAdmin || PUBLIC_ADMIN_PATHS.has(url.pathname)) return null;
+  if (!flags.isAdmin || PUBLIC_ADMIN_PATHS.has(routePattern)) return null;
   const authed = await isAdminAuthenticated(request, readServerEnv(), flags.isHttps);
   if (authed) return null;
   if (flags.isApi) return Response.json({ error: "Unauthorized" }, { status: 401 });
@@ -97,14 +100,11 @@ async function checkAdminGate(
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, url } = context;
-  const isAdminPath =
-    url.pathname === "/admin" ||
-    url.pathname.startsWith("/admin/") ||
-    url.pathname.startsWith("/api/admin/");
   const flags: SecFlags = {
     isHttps: url.protocol === "https:",
     isApi: url.pathname.startsWith("/api/"),
-    isAdmin: isAdminPath,
+    // The address alone is not enough: Astro also serves /admin at /admin.html.
+    isAdmin: isAdminRoute(url.pathname) || isAdminRoute(context.routePattern),
   };
 
   const localeRedirect = maybeRedirectLocale(request, url, flags.isHttps);
@@ -117,7 +117,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
 
-  const adminDeny = await checkAdminGate(request, url, flags);
+  const adminDeny = await checkAdminGate(context, flags);
   if (adminDeny) return finalizeResponse(adminDeny, flags);
 
   try {

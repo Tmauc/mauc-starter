@@ -48,9 +48,12 @@ test.describe(`${SITE_CONFIG.name} E2E, i18n, security & WCAG 2.2 AA`, () => {
     const notFound = await request.get("/does-not-exist");
     expect(notFound.status()).toBe(404);
 
-    const adminPage = await request.get("/admin", { maxRedirects: 0 });
-    expect(adminPage.status()).toBe(302);
-    expect(adminPage.headers().location).toContain("/admin/login");
+    // Astro serves a page at its .html address too.
+    for (const path of ["/admin", "/admin.html", "/admin/", "/admin/index.html", "/%61dmin.html"]) {
+      const adminPage = await request.get(path, { maxRedirects: 0 });
+      expect(adminPage.status(), path).toBe(302);
+      expect(adminPage.headers().location).toContain("/admin/login");
+    }
 
     const adminApi = await request.get("/api/admin/i18n", { maxRedirects: 0 });
     expect(adminApi.status()).toBe(401);
